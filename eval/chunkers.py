@@ -110,7 +110,7 @@ def clause_boundary_chunker(text):
             
     return chunks
 
-def semantic_chunker(text, api_key, threshold=0.45):
+def semantic_chunker(text, api_key=None, threshold=0.45, embed_fn=None):
     """
     Split text into sentences, embed them, check similarity between adjacent sentences, and split.
     """
@@ -119,7 +119,10 @@ def semantic_chunker(text, api_key, threshold=0.45):
         return []
     
     # Batch embeddings call
-    embeddings = get_openai_embeddings(sentences, api_key)
+    if embed_fn is not None:
+        embeddings = embed_fn(sentences)
+    else:
+        embeddings = get_openai_embeddings(sentences, api_key)
     if not embeddings or len(embeddings) != len(sentences):
         # Fallback to fixed size if API fails
         print("Fallback to fixed-size chunking due to API/embedding failure.")

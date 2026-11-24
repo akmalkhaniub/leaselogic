@@ -1,7 +1,7 @@
 [
   {
     "id": "LL-001",
-    "status": "TODO",
+    "status": "DONE",
     "priority": 1,
     "title": "Package Chunking Evaluation into CLI Tool",
     "description": "Add a standalone CLI runner `python -m eval.run_benchmarks --dataset sample_leases/` that executes fixed, structural, and semantic chunking benchmarks and outputs Recall@k tables.",
