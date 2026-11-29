@@ -2,6 +2,9 @@ import re
 import urllib.request
 import json
 import math
+from collections import Counter
+
+_BM25_TOKEN_RE = re.compile(r"[a-z0-9]+(?:\.[0-9]+)?")
 
 # Regex to split text into sentences
 SENTENCE_SPLIT_REGEX = re.compile(r'(?<!\w\.\w.)(?<![A-Z][a-z]\.)(?<=\.|\?)\s+')
@@ -152,3 +155,45 @@ def semantic_chunker(text, api_key=None, threshold=0.45, embed_fn=None):
         })
         
     return chunks
+
+
+def bm25_scores(query, documents, k1=1.5, b=0.75):
+    """Compute Okapi BM25 relevance scores for a query across chunk documents."""
+    if not documents:
+        return []
+    tokenized_docs = [_BM25_TOKEN_RE.findall(doc.lower()) for doc in documents]
+    query_tokens = _BM25_TOKEN_RE.findall(query.lower())
+    n_docs = len(tokenized_docs)
+    avg_dl = sum(len(d) for d in tokenized_docs) / n_docs if n_docs else 0.0
+
+    df = Counter()
+    for doc_tokens in tokenized_docs:
+        for tok in set(doc_tokens):
+            df[tok] += 1
+
+    scores = []
+    for doc_tokens in tokenized_docs:
+        dl = len(doc_tokens)
+        if dl == 0 or avg_dl == 0.0:
+            scores.append(0.0)
+            continue
+        tf = Counter(doc_tokens)
+        score = 0.0
+        for term in query_tokens:
+            if term not in tf:
+                continue
+            idf = math.log((n_docs - df[term] + 0.5) / (df[term] + 0.5) + 1.0)
+            freq = tf[term]
+            denom = freq + k1 * (1.0 - b + b * (dl / avg_dl))
+            score += idf * ((freq * (k1 + 1.0)) / denom)
+        scores.append(score)
+    return scores
+
+
+def reciprocal_rank_fusion(ranked_lists, k=60):
+    """Fuse multiple 0-indexed document ranking lists via Reciprocal Rank Fusion (RRF)."""
+    fused = {}
+    for ranking in ranked_lists:
+        for rank_idx, doc_idx in enumerate(ranking, start=1):
+            fused[doc_idx] = fused.get(doc_idx, 0.0) + (1.0 / (k + rank_idx))
+    return sorted(fused.items(), key=lambda item: (-item[1], item[0]))

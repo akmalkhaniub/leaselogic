@@ -17,18 +17,22 @@ from typing import Callable, Dict, List, Optional, Sequence, Tuple
 
 try:
     from eval.chunkers import (
+        bm25_scores,
         clause_boundary_chunker,
         cosine_similarity,
         fixed_size_chunker,
         get_openai_embeddings,
+        reciprocal_rank_fusion,
         semantic_chunker,
     )
 except ImportError:  # pragma: no cover
     from chunkers import (
+        bm25_scores,
         clause_boundary_chunker,
         cosine_similarity,
         fixed_size_chunker,
         get_openai_embeddings,
+        reciprocal_rank_fusion,
         semantic_chunker,
     )
 
@@ -95,7 +99,11 @@ def load_dataset_documents(dataset_path: str | Path) -> List[Tuple[str, str]]:
     """Load all supported lease documents from a directory or single file."""
     target = Path(dataset_path)
     if not target.exists():
-        raise FileNotFoundError(f"Dataset path does not exist: {target}")
+        repo_relative = Path(__file__).resolve().parent.parent / dataset_path
+        if repo_relative.exists():
+            target = repo_relative
+        else:
+            raise FileNotFoundError(f"Dataset path does not exist: {target}")
 
     files = [target] if target.is_file() else sorted(
         p for p in target.iterdir() if p.is_file() and p.suffix.lower() in {".pdf", ".txt", ".md"}
@@ -126,17 +134,19 @@ def evaluate_document(
     query_texts = [p["query"] for p in probes]
     query_embeddings = embed_fn(query_texts)
 
-    strategies: List[Tuple[str, Callable[[], List[Dict[str, object]]]]] = [
-        ("Fixed-Size (500/100)", lambda: fixed_size_chunker(text, size=500, overlap=100)),
-        ("Structural (Clause-Boundary)", lambda: clause_boundary_chunker(text)),
+    strategies: List[Tuple[str, Callable[[], List[Dict[str, object]]], bool]] = [
+        ("Fixed-Size (500/100)", lambda: fixed_size_chunker(text, size=500, overlap=100), False),
+        ("Structural (Clause-Boundary)", lambda: clause_boundary_chunker(text), False),
         (
             "Semantic (Cosine Split)",
             lambda: semantic_chunker(text, threshold=semantic_threshold, embed_fn=embed_fn),
+            False,
         ),
+        ("Hybrid RRF (Clause + BM25/Dense)", lambda: clause_boundary_chunker(text), True),
     ]
 
     rows: List[Dict[str, float | str | int]] = []
-    for strategy_name, chunk_fn in strategies:
+    for strategy_name, chunk_fn, use_hybrid_rrf in strategies:
         t0 = time.perf_counter()
         chunks = chunk_fn()
         chunk_texts = [str(c["text"]) for c in chunks if str(c.get("text", "")).strip()]
@@ -148,14 +158,29 @@ def evaluate_document(
         for q_idx, probe in enumerate(probes):
             q_emb = query_embeddings[q_idx]
             pattern = re.compile(probe["pattern"], flags=re.IGNORECASE)
-            scored = sorted(
-                (
-                    (cosine_similarity(q_emb, c_emb), chunk_texts[c_idx])
-                    for c_idx, c_emb in enumerate(chunk_embeddings)
-                ),
-                key=lambda item: item[0],
-                reverse=True,
-            )
+            if use_hybrid_rrf and chunk_texts:
+                dense_ranked = sorted(
+                    range(len(chunk_texts)),
+                    key=lambda idx: cosine_similarity(q_emb, chunk_embeddings[idx]),
+                    reverse=True,
+                )
+                lexical_scores = bm25_scores(probe["query"], chunk_texts)
+                bm25_ranked = sorted(
+                    range(len(chunk_texts)),
+                    key=lambda idx: lexical_scores[idx],
+                    reverse=True,
+                )
+                fused = reciprocal_rank_fusion([dense_ranked, bm25_ranked], k=60)
+                scored = [(score, chunk_texts[idx]) for idx, score in fused]
+            else:
+                scored = sorted(
+                    (
+                        (cosine_similarity(q_emb, c_emb), chunk_texts[c_idx])
+                        for c_idx, c_emb in enumerate(chunk_embeddings)
+                    ),
+                    key=lambda item: item[0],
+                    reverse=True,
+                )
             if scored and pattern.search(scored[0][1]):
                 r1 += 1
             if any(pattern.search(item[1]) for item in scored[:3]):
