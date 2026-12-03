@@ -75,6 +75,8 @@ export const MODULE_REGISTRY: ModuleRegistryItem[] = [
   { id: 'otec_marine_energy', label: '🌊 OTEC Marine Energy', category: 'Energy & Cleantech', keywords: 'ocean thermal swac ammonia rankine deep water' },
   { id: 'hvdc_converter_station', label: '⚡ HVDC Converter Station', category: 'Energy & Cleantech', keywords: 'direct current vsc mmc transmission ferc wheeling' },
   { id: 'egs_geothermal_power', label: '🔥 EGS Geothermal Power', category: 'Energy & Cleantech', keywords: 'enhanced geothermal hot dry rock dle lithium baseload ppa' },
+  { id: 'pumped_hydro_storage', label: '⚡ Pumped Hydro (PHES)', category: 'Energy & Cleantech', keywords: 'phes ldes reservoir francis turbine ferc 12d inertia' },
+  { id: 'green_ammonia_bunkering', label: '🧪 Green Ammonia Bunkering', category: 'Energy & Cleantech', keywords: 'nh3 cryogenic bunkering api 625 imo igf bog export' },
 
   // Deep-Tech & Bio
   { id: 'datacenter_pue', label: '🛰️ Data Center PUE', category: 'Deep-Tech & Bio', keywords: 'colocation mw ups cooling' },
@@ -89,6 +91,7 @@ export const MODULE_REGISTRY: ModuleRegistryItem[] = [
   { id: 'orbital_space_launch', label: '🛰️ Orbital Space Launch', category: 'Deep-Tech & Bio', keywords: 'rocket pad static test faa part 450 methalox' },
   { id: 'precision_fermentation', label: '🧬 Precision Fermentation', category: 'Deep-Tech & Bio', keywords: 'synbio bioreactor protein fda gras cip sip biogas' },
   { id: 'sovereign_ai_edge', label: '⚡ Sovereign AI Edge Pods', category: 'Deep-Tech & Bio', keywords: 'micro data center liquid cooled fedramp gaia-x ixp' },
+  { id: 'humanoid_robotics_gigafactory', label: '🤖 Humanoid Robotics Fab', category: 'Deep-Tech & Bio', keywords: 'humanoid robotics gigafactory teleop actuator iso 10218 nfpa 855' },
 
   // Mobility & Subsea
   { id: 'industrial_logistics', label: '📦 Industrial Logistics', category: 'Mobility & Subsea', keywords: 'warehouse dock clear height' },
@@ -103,6 +106,7 @@ export const MODULE_REGISTRY: ModuleRegistryItem[] = [
   { id: 'spaceport_launch', label: '🛰️ Spaceport Launch Complex', category: 'Mobility & Subsea', keywords: 'faa orbital range pad' },
   { id: 'rail_inland_port', label: '🚆 Rail Intermodal Port', category: 'Mobility & Subsea', keywords: 'armg container rail class 1 trackage demurrage' },
   { id: 'electric_barge_terminal', label: '🚢 Electric Barge Terminal', category: 'Mobility & Subsea', keywords: 'inland river barge shore power amp battery swap usace' },
+  { id: 'orbital_qkd_gateway', label: '🛰️ Orbital Laser & QKD Hub', category: 'Mobility & Subsea', keywords: 'leo optical laser relay quantum key distribution qkd etsi adaptive optics' },
 
   // Real Assets & Ops
   { id: 'spatial', label: '📍 Spatial', category: 'Real Assets & Ops', keywords: 'floorplan map occupancy' },
@@ -120,7 +124,8 @@ export const MODULE_REGISTRY: ModuleRegistryItem[] = [
   { id: 'theme_park', label: '🎢 Theme Park & Attractions', category: 'Real Assets & Ops', keywords: 'turnstile gate percentage rent' },
   { id: 'stadium_arena', label: '🏟️ Stadium & Arena District', category: 'Real Assets & Ops', keywords: 'naming rights luxury suite' },
   { id: 'hospitality_revpar', label: '🏨 Hospitality & RevPAR', category: 'Real Assets & Ops', keywords: 'hotel adr f&b royalty' },
-  { id: 'green_steel_dri', label: '🏗️ Green Steel H2-DRI Mill', category: 'Real Assets & Ops', keywords: 'direct reduced iron eaf steel cbam hydrogen substation' }
+  { id: 'green_steel_dri', label: '🏗️ Green Steel H2-DRI Mill', category: 'Real Assets & Ops', keywords: 'direct reduced iron eaf steel cbam hydrogen substation' },
+  { id: 'rare_earth_refining', label: '⛏️ Rare-Earth Magnet Campus', category: 'Real Assets & Ops', keywords: 'ree ndpr ndfeb magnet 45x norm tailings solvent extraction' }
 ];
 
 export const MODULE_CATEGORIES: ModuleCategory[] = [
