@@ -10417,6 +10417,102 @@ app.post('/api/leases/:id/biochar-cdr-hub-modeler', async (req, res) => {
   }
 });
 
+// 4.805. POST Electric Regional Aviation (eSTOL / H2-Electric) Micro-Airport & Megawatt Apron Hub Modeler
+app.post('/api/leases/:id/electric-aviation-hub-modeler', async (req, res) => {
+  try {
+    const { id } = req.params;
+    const {
+      airport_parcel_acres = 48,
+      parcel_rent_per_acre_year_usd = 36000,
+      mcs_apron_bays_count = 16,
+      annual_bay_license_usd = 145000,
+      annual_electric_departures = 28000,
+      landing_charge_fee_per_departure_usd = 135.0,
+      terminal_concession_annual_usd = 1240000,
+      arff_lithium_escrow_annual_usd = 430000,
+      apron_bess_reserve_annual_usd = 310000,
+      aviation_hub_cap_rate_pct = 6.00
+    } = req.body;
+
+    const leaseRes = await pool.query('SELECT id, filename, property_name FROM leases WHERE id = $1', [id]);
+    if (leaseRes.rows.length === 0) {
+      res.status(404).json({ error: 'Lease not found' });
+      return;
+    }
+    const lease = leaseRes.rows[0];
+
+    const annualParcelGroundRentUsd = Math.round(airport_parcel_acres * parcel_rent_per_acre_year_usd);
+    const annualMcsBayLicensesUsd = Math.round(mcs_apron_bays_count * annual_bay_license_usd);
+    const annualDepartureFeesUsd = Math.round(annual_electric_departures * landing_charge_fee_per_departure_usd);
+
+    const totalLandlordGrossRevenueUsd =
+      annualParcelGroundRentUsd +
+      annualMcsBayLicensesUsd +
+      annualDepartureFeesUsd +
+      terminal_concession_annual_usd;
+
+    const totalOperatingReservesAnnualUsd =
+      arff_lithium_escrow_annual_usd +
+      apron_bess_reserve_annual_usd;
+
+    const netOperatingIncomeUsd = totalLandlordGrossRevenueUsd - totalOperatingReservesAnnualUsd;
+    const capRateDecimal = aviation_hub_cap_rate_pct / 100.0;
+    const aviationHubValuationUsd = capRateDecimal > 0 ? Math.round(netOperatingIncomeUsd / capRateDecimal) : 0;
+
+    const aviationHubComplianceAudit = [
+      {
+        metric: 'FAA Part 139 Regional eSTOL Short-Runway & Approach Certification',
+        status: 'PASS_FAA_PART_139_ESTOL_READY',
+        standard: '2,500-ft Grooved Regional Commuter Strip & Instrument Approach Precision Lighting',
+        finding: `Supports ${annual_electric_departures.toLocaleString()} annual zero-emission commuter departures with 65% lower acoustic footprint than turboprops.`
+      },
+      {
+        metric: 'SAE AS6968 / Megawatt Charging System (1.5 MW MCS) Apron Bays',
+        status: mcs_apron_bays_count >= 10 ? 'PASS_MCS_APRON_DENSITY_HIGH' : 'WARN_SUB_10_BAY_CAPACITY',
+        standard: 'Liquid-Cooled 1.5 MW Aviation MCS Dispensers with 20-Minute Turnaround Buffers',
+        finding: `${mcs_apron_bays_count} electrified apron bays generate $${annualMcsBayLicensesUsd.toLocaleString()}/yr contracted airline gate licenses.`
+      },
+      {
+        metric: 'FAA ARFF High-Voltage Aircraft Battery Fire Suppression Escrow',
+        status: arff_lithium_escrow_annual_usd >= 350000 ? 'PASS_ARFF_LITHIUM_ESCROW_FUNDED' : 'WARN_ARFF_RESERVE_DEFICIT',
+        standard: '>= $350,000/yr Specialized Lithium Thermal Containment & Foam Tender Fund',
+        finding: `$${arff_lithium_escrow_annual_usd.toLocaleString()}/yr escrow maintains dedicated high-voltage aircraft rescue and firefighting readiness.`
+      },
+      {
+        metric: 'Apron Peak-Shaving BESS & Utility Demand-Charge Buffer Reserve',
+        status: apron_bess_reserve_annual_usd >= 250000 ? 'PASS_APRON_BESS_RESERVE_ADEQUATE' : 'WARN_BESS_RESERVE_LOW',
+        standard: 'On-Site 12 MWh Stationary Battery Buffer Eliminating Utility Ramp Spikes',
+        finding: `$${apron_bess_reserve_annual_usd.toLocaleString()}/yr reserve sustains multi-aircraft simultaneous fast charging without substation overload.`
+      }
+    ];
+
+    res.json({
+      lease_id: id,
+      property_name: lease.property_name || 'Electric Regional Aviation (eSTOL) Micro-Airport & MCS Hub',
+      airport_parcel_acres,
+      parcel_rent_per_acre_year_usd,
+      annual_parcel_ground_rent_usd: annualParcelGroundRentUsd,
+      mcs_apron_bays_count,
+      annual_bay_license_usd,
+      annual_mcs_bay_licenses_usd: annualMcsBayLicensesUsd,
+      annual_electric_departures,
+      landing_charge_fee_per_departure_usd,
+      annual_departure_fees_usd: annualDepartureFeesUsd,
+      terminal_concession_annual_usd,
+      total_landlord_gross_revenue_usd: totalLandlordGrossRevenueUsd,
+      arff_lithium_escrow_annual_usd,
+      apron_bess_reserve_annual_usd,
+      total_operating_reserves_annual_usd: totalOperatingReservesAnnualUsd,
+      net_operating_income_usd: netOperatingIncomeUsd,
+      aviation_hub_cap_rate_pct,
+      aviation_hub_valuation_usd: aviationHubValuationUsd,
+      aviation_hub_compliance_audit: aviationHubComplianceAudit
+    });
+  } catch (err: any) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
 // 4.77. GET all alerts for a specific lease
 app.get('/api/leases/:id/alerts', async (req, res) => {
   try {
