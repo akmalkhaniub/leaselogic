@@ -10321,6 +10321,102 @@ app.post('/api/leases/:id/thermal-brick-steam-modeler', async (req, res) => {
   }
 });
 
+// 4.804. POST Biochar Carbon Removal (CDR) Pyrolysis Kiln & Agricultural Sequestration Hub Modeler
+app.post('/api/leases/:id/biochar-cdr-hub-modeler', async (req, res) => {
+  try {
+    const { id } = req.params;
+    const {
+      hub_site_acres = 42,
+      site_rent_per_acre_year_usd = 24000,
+      annual_corc_tonnes_co2 = 85000,
+      corc_royalty_per_tonne_usd = 18.50,
+      annual_biochar_metric_tons = 34000,
+      biochar_handling_fee_per_mt_usd = 28.0,
+      syngas_cogen_concession_annual_usd = 640000,
+      kiln_emissions_escrow_annual_usd = 290000,
+      mrv_fire_reserve_annual_usd = 195000,
+      biochar_cap_rate_pct = 6.50
+    } = req.body;
+
+    const leaseRes = await pool.query('SELECT id, filename, property_name FROM leases WHERE id = $1', [id]);
+    if (leaseRes.rows.length === 0) {
+      res.status(404).json({ error: 'Lease not found' });
+      return;
+    }
+    const lease = leaseRes.rows[0];
+
+    const annualHubGroundRentUsd = Math.round(hub_site_acres * site_rent_per_acre_year_usd);
+    const annualCorcRoyaltyUsd = Math.round(annual_corc_tonnes_co2 * corc_royalty_per_tonne_usd);
+    const annualBiocharHandlingUsd = Math.round(annual_biochar_metric_tons * biochar_handling_fee_per_mt_usd);
+
+    const totalLandlordGrossRevenueUsd =
+      annualHubGroundRentUsd +
+      annualCorcRoyaltyUsd +
+      annualBiocharHandlingUsd +
+      syngas_cogen_concession_annual_usd;
+
+    const totalOperatingReservesAnnualUsd =
+      kiln_emissions_escrow_annual_usd +
+      mrv_fire_reserve_annual_usd;
+
+    const netOperatingIncomeUsd = totalLandlordGrossRevenueUsd - totalOperatingReservesAnnualUsd;
+    const capRateDecimal = biochar_cap_rate_pct / 100.0;
+    const biocharHubValuationUsd = capRateDecimal > 0 ? Math.round(netOperatingIncomeUsd / capRateDecimal) : 0;
+
+    const biocharComplianceAudit = [
+      {
+        metric: 'Puro.earth & Isometric 1,000-Year Durable Biochar CDR Methodology',
+        status: annual_corc_tonnes_co2 >= 50000 ? 'PASS_CORC_DURABILITY_VERIFIED' : 'WARN_SUB_50K_CDR_SCALE',
+        standard: 'H/Corg Ratio < 0.40 & Digital MRV Chain-of-Custody Soil/Concrete Sequestration',
+        finding: `${annual_corc_tonnes_co2.toLocaleString()} tCO2/yr verified durable removals yield $${annualCorcRoyaltyUsd.toLocaleString()}/yr landlord CORC royalty.`
+      },
+      {
+        metric: 'Rotary Pyrolysis Kiln PAH & VOC Thermal Oxidizer Scrubbing',
+        status: kiln_emissions_escrow_annual_usd >= 250000 ? 'PASS_KILN_EMISSIONS_FUNDED' : 'WARN_EMISSIONS_ESCROW_LOW',
+        standard: 'EBC (European Biochar Certificate) & EPA Title V Air Quality Compliance',
+        finding: `$${kiln_emissions_escrow_annual_usd.toLocaleString()}/yr scrubbing escrow maintains ultra-low polycyclic aromatic hydrocarbon (PAH) stack limits.`
+      },
+      {
+        metric: 'Biomass Feedstock Fire Prevention & Registry MRV Audit Escrow',
+        status: mrv_fire_reserve_annual_usd >= 150000 ? 'PASS_MRV_FIRE_RESERVE_ADEQUATE' : 'WARN_MRV_RESERVE_DEFICIT',
+        standard: 'NFPA 664 Wood/Biomass Dust Control & Independent Annual CORC Audit',
+        finding: `$${mrv_fire_reserve_annual_usd.toLocaleString()}/yr reserve protects forestry residue storage yards and funds annual registry verification.`
+      },
+      {
+        metric: 'Pyrolysis Syngas Waste-Heat Co-Generation Loop',
+        status: 'PASS_SYNGAS_COGEN_MONETIZED',
+        standard: 'Closed-Loop Organic Rankine Cycle (ORC) Renewable Power & Kiln Drying',
+        finding: `Self-sustains kiln thermal load and exports excess electricity, contributing $${syngas_cogen_concession_annual_usd.toLocaleString()}/yr utility concession.`
+      }
+    ];
+
+    res.json({
+      lease_id: id,
+      property_name: lease.property_name || 'Biochar Carbon Removal (CDR) Pyrolysis & Sequestration Hub',
+      hub_site_acres,
+      site_rent_per_acre_year_usd,
+      annual_hub_ground_rent_usd: annualHubGroundRentUsd,
+      annual_corc_tonnes_co2,
+      corc_royalty_per_tonne_usd,
+      annual_corc_royalty_usd: annualCorcRoyaltyUsd,
+      annual_biochar_metric_tons,
+      biochar_handling_fee_per_mt_usd,
+      annual_biochar_handling_usd: annualBiocharHandlingUsd,
+      syngas_cogen_concession_annual_usd,
+      total_landlord_gross_revenue_usd: totalLandlordGrossRevenueUsd,
+      kiln_emissions_escrow_annual_usd,
+      mrv_fire_reserve_annual_usd,
+      total_operating_reserves_annual_usd: totalOperatingReservesAnnualUsd,
+      net_operating_income_usd: netOperatingIncomeUsd,
+      biochar_cap_rate_pct,
+      biochar_hub_valuation_usd: biocharHubValuationUsd,
+      biochar_compliance_audit: biocharComplianceAudit
+    });
+  } catch (err: any) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
 // 4.77. GET all alerts for a specific lease
 app.get('/api/leases/:id/alerts', async (req, res) => {
   try {
