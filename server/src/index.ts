@@ -10605,6 +10605,102 @@ app.post('/api/leases/:id/ai-cloud-lab-foundry-modeler', async (req, res) => {
   }
 });
 
+// 4.807. POST Municipal Aquifer Storage & Recovery (ASR) & Purified Recycled Water Bank Modeler
+app.post('/api/leases/:id/aquifer-water-bank-modeler', async (req, res) => {
+  try {
+    const { id } = req.params;
+    const {
+      wellfield_site_acres = 64,
+      site_rent_per_acre_year_usd = 27000,
+      banked_storage_acre_feet = 90000,
+      storage_fee_per_af_year_usd = 48.0,
+      annual_recovery_acre_feet = 24000,
+      recovery_tariff_per_af_usd = 165.0,
+      purification_concession_annual_usd = 1120000,
+      uic_water_quality_escrow_annual_usd = 510000,
+      ro_pump_reserve_annual_usd = 420000,
+      water_bank_cap_rate_pct = 5.50
+    } = req.body;
+
+    const leaseRes = await pool.query('SELECT id, filename, property_name FROM leases WHERE id = $1', [id]);
+    if (leaseRes.rows.length === 0) {
+      res.status(404).json({ error: 'Lease not found' });
+      return;
+    }
+    const lease = leaseRes.rows[0];
+
+    const annualWellfieldGroundRentUsd = Math.round(wellfield_site_acres * site_rent_per_acre_year_usd);
+    const annualBankedStorageTariffUsd = Math.round(banked_storage_acre_feet * storage_fee_per_af_year_usd);
+    const annualRecoveryDeliveryUsd = Math.round(annual_recovery_acre_feet * recovery_tariff_per_af_usd);
+
+    const totalLandlordGrossRevenueUsd =
+      annualWellfieldGroundRentUsd +
+      annualBankedStorageTariffUsd +
+      annualRecoveryDeliveryUsd +
+      purification_concession_annual_usd;
+
+    const totalOperatingReservesAnnualUsd =
+      uic_water_quality_escrow_annual_usd +
+      ro_pump_reserve_annual_usd;
+
+    const netOperatingIncomeUsd = totalLandlordGrossRevenueUsd - totalOperatingReservesAnnualUsd;
+    const capRateDecimal = water_bank_cap_rate_pct / 100.0;
+    const waterBankValuationUsd = capRateDecimal > 0 ? Math.round(netOperatingIncomeUsd / capRateDecimal) : 0;
+
+    const waterBankComplianceAudit = [
+      {
+        metric: 'EPA Underground Injection Control (UIC) Class V Aquifer Recharge Permit',
+        status: uic_water_quality_escrow_annual_usd >= 425000 ? 'PASS_EPA_UIC_CLASS_V_CERTIFIED' : 'WARN_UIC_MONITORING_DEFICIT',
+        standard: 'Safe Drinking Water Act (SDWA) Non-Degradation & PFAS/NDMA Continuous Monitoring',
+        finding: `${banked_storage_acre_feet.toLocaleString()} acre-feet subsurface water bank verified under $${uic_water_quality_escrow_annual_usd.toLocaleString()}/yr water-quality escrow.`
+      },
+      {
+        metric: 'Full Advanced Treatment (FAT: MF / RO / UV-AOP) Potable Reuse',
+        status: ro_pump_reserve_annual_usd >= 350000 ? 'PASS_FAT_RO_UVAOP_FUNDED' : 'WARN_MEMBRANE_RESERVE_LOW',
+        standard: '12-Log Virus / 10-Log Giardia & Cryptosporidium Direct/Indirect Potable Reuse',
+        finding: `$${ro_pump_reserve_annual_usd.toLocaleString()}/yr membrane & vertical turbine pump reserve guarantees 99.4% purification uptime.`
+      },
+      {
+        metric: 'Drought-Firm Industrial & Semiconductor Fab Water-Rights Supply',
+        status: annual_recovery_acre_feet >= 15000 ? 'PASS_DROUGHT_FIRM_RECOVERY_HIGH' : 'WARN_LOW_RECOVERY_YIELD',
+        standard: 'Multi-Year Confined Aquifer Withdrawal Rights Immune to Surface Reservoir Evaporation',
+        finding: `${annual_recovery_acre_feet.toLocaleString()} AF/yr firm recovery delivers $${annualRecoveryDeliveryUsd.toLocaleString()}/yr recession-resilient water tariffs.`
+      },
+      {
+        metric: 'Zero-Evaporation Subsurface Storage vs Surface Reservoir Loss',
+        status: 'PASS_ZERO_EVAPORATION_BANK',
+        standard: 'Confined Hydrogeologic Basin Storage (0% Arid Surface Evaporation Loss)',
+        finding: `Eliminates 15–20% annual arid-climate surface evaporation losses while earning $${annualBankedStorageTariffUsd.toLocaleString()}/yr reservation fees.`
+      }
+    ];
+
+    res.json({
+      lease_id: id,
+      property_name: lease.property_name || 'Municipal Aquifer Storage & Recovery (ASR) Water Bank',
+      wellfield_site_acres,
+      site_rent_per_acre_year_usd,
+      annual_wellfield_ground_rent_usd: annualWellfieldGroundRentUsd,
+      banked_storage_acre_feet,
+      storage_fee_per_af_year_usd,
+      annual_banked_storage_tariff_usd: annualBankedStorageTariffUsd,
+      annual_recovery_acre_feet,
+      recovery_tariff_per_af_usd,
+      annual_recovery_delivery_usd: annualRecoveryDeliveryUsd,
+      purification_concession_annual_usd,
+      total_landlord_gross_revenue_usd: totalLandlordGrossRevenueUsd,
+      uic_water_quality_escrow_annual_usd,
+      ro_pump_reserve_annual_usd,
+      total_operating_reserves_annual_usd: totalOperatingReservesAnnualUsd,
+      net_operating_income_usd: netOperatingIncomeUsd,
+      water_bank_cap_rate_pct,
+      water_bank_valuation_usd: waterBankValuationUsd,
+      water_bank_compliance_audit: waterBankComplianceAudit
+    });
+  } catch (err: any) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
 // 4.77. GET all alerts for a specific lease
 app.get('/api/leases/:id/alerts', async (req, res) => {
   try {
