@@ -10513,6 +10513,98 @@ app.post('/api/leases/:id/electric-aviation-hub-modeler', async (req, res) => {
   }
 });
 
+// 4.806. POST Automated AI Drug-Discovery Cloud Lab & Wet-Lab Robotics Foundry Modeler
+app.post('/api/leases/:id/ai-cloud-lab-foundry-modeler', async (req, res) => {
+  try {
+    const { id } = req.params;
+    const {
+      cloud_lab_sqft = 72000,
+      lab_rent_per_sqft_year_usd = 112.0,
+      annual_assay_runs_count = 4500000,
+      royalty_per_assay_run_usd = 0.65,
+      analytical_core_concession_annual_usd = 1650000,
+      ai_telemetry_closet_annual_usd = 780000,
+      robotics_calibration_reserve_annual_usd = 590000,
+      biosecurity_waste_escrow_annual_usd = 340000,
+      cloud_lab_cap_rate_pct = 6.25
+    } = req.body;
+
+    const leaseRes = await pool.query('SELECT id, filename, property_name FROM leases WHERE id = $1', [id]);
+    if (leaseRes.rows.length === 0) {
+      res.status(404).json({ error: 'Lease not found' });
+      return;
+    }
+    const lease = leaseRes.rows[0];
+
+    const annualCloudLabRentUsd = Math.round(cloud_lab_sqft * lab_rent_per_sqft_year_usd);
+    const annualAssayThroughputRoyaltyUsd = Math.round(annual_assay_runs_count * royalty_per_assay_run_usd);
+
+    const totalLandlordGrossRevenueUsd =
+      annualCloudLabRentUsd +
+      annualAssayThroughputRoyaltyUsd +
+      analytical_core_concession_annual_usd +
+      ai_telemetry_closet_annual_usd;
+
+    const totalOperatingReservesAnnualUsd =
+      robotics_calibration_reserve_annual_usd +
+      biosecurity_waste_escrow_annual_usd;
+
+    const netOperatingIncomeUsd = totalLandlordGrossRevenueUsd - totalOperatingReservesAnnualUsd;
+    const capRateDecimal = cloud_lab_cap_rate_pct / 100.0;
+    const cloudLabValuationUsd = capRateDecimal > 0 ? Math.round(netOperatingIncomeUsd / capRateDecimal) : 0;
+
+    const cloudLabComplianceAudit = [
+      {
+        metric: 'Lights-Out Autonomous Wet-Lab Robotics & Liquid Handling Telemetry',
+        status: robotics_calibration_reserve_annual_usd >= 500000 ? 'PASS_ROBOTICS_FOUNDATION_CERTIFIED' : 'WARN_CALIBRATION_RESERVE_LOW',
+        standard: '24/7 API-Triggered Acoustic Liquid Handlers, Automated Incubators & LC-MS/NMR Arrays',
+        finding: `${(annual_assay_runs_count / 1e6).toFixed(2)}M automated assay runs/yr generate $${annualAssayThroughputRoyaltyUsd.toLocaleString()}/yr usage-linked landlord royalties.`
+      },
+      {
+        metric: 'BSL-2 Containment, DEA/CDC Biosecurity & Automated Synthesis Screening',
+        status: biosecurity_waste_escrow_annual_usd >= 280000 ? 'PASS_BIOSECURITY_SCREENING_ACTIVE' : 'WARN_BIOSECURITY_ESCROW_DEFICIT',
+        standard: 'NIH/HHS Nucleic Acid Synthesis Screening & Automated Chemical Waste Neutralization',
+        finding: `$${biosecurity_waste_escrow_annual_usd.toLocaleString()}/yr escrow ensures continuous biosecurity screening and RCRA solvent disposal compliance.`
+      },
+      {
+        metric: 'Shared Cryogenic Compound Library & High-Field Analytical Core',
+        status: 'PASS_ANALYTICAL_CORE_MONETIZED',
+        standard: 'Automated -80°C Sample Retrieval Vault & Multi-Tenant NMR/Cryo-EM Sharing',
+        finding: `Shared instrumentation core adds $${analytical_core_concession_annual_usd.toLocaleString()}/yr recurring high-margin landlord service revenue.`
+      },
+      {
+        metric: 'On-Prem AI Closed-Loop Inference & High-Bandwidth Data Fabric',
+        status: 'PASS_CLOSED_LOOP_AI_READY',
+        standard: '100 Gbps Redundant Telemetry Closet for Real-Time Active-Learning Experimental Loops',
+        finding: `Dedicated on-prem GPU inference closet contributes $${ai_telemetry_closet_annual_usd.toLocaleString()}/yr colocation fee.`
+      }
+    ];
+
+    res.json({
+      lease_id: id,
+      property_name: lease.property_name || 'Automated AI Drug-Discovery Cloud Lab & Robotics Foundry',
+      cloud_lab_sqft,
+      lab_rent_per_sqft_year_usd,
+      annual_cloud_lab_rent_usd: annualCloudLabRentUsd,
+      annual_assay_runs_count,
+      royalty_per_assay_run_usd,
+      annual_assay_throughput_royalty_usd: annualAssayThroughputRoyaltyUsd,
+      analytical_core_concession_annual_usd,
+      ai_telemetry_closet_annual_usd,
+      total_landlord_gross_revenue_usd: totalLandlordGrossRevenueUsd,
+      robotics_calibration_reserve_annual_usd,
+      biosecurity_waste_escrow_annual_usd,
+      total_operating_reserves_annual_usd: totalOperatingReservesAnnualUsd,
+      net_operating_income_usd: netOperatingIncomeUsd,
+      cloud_lab_cap_rate_pct,
+      cloud_lab_valuation_usd: cloudLabValuationUsd,
+      cloud_lab_compliance_audit: cloudLabComplianceAudit
+    });
+  } catch (err: any) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
 // 4.77. GET all alerts for a specific lease
 app.get('/api/leases/:id/alerts', async (req, res) => {
   try {
