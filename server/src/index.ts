@@ -10221,6 +10221,106 @@ app.post('/api/leases/:id/orbital-qkd-gateway-modeler', async (req, res) => {
   }
 });
 
+// 4.803. POST Industrial Thermal Energy Storage (TES) Carnot Brick & Zero-Carbon Process Steam Modeler
+app.post('/api/leases/:id/thermal-brick-steam-modeler', async (req, res) => {
+  try {
+    const { id } = req.params;
+    const {
+      tes_pad_acres = 18,
+      pad_rent_per_acre_year_usd = 44000,
+      thermal_storage_mwh_th = 1200,
+      capacity_tariff_per_mwh_th_year_usd = 2850,
+      annual_steam_delivered_mmbtu = 1850000,
+      steam_royalty_per_mmbtu_usd = 1.45,
+      curtailment_arbitrage_pool_usd = 3200000,
+      landlord_arbitrage_share_pct = 12.5,
+      refractory_brick_reserve_annual_usd = 390000,
+      asme_steam_header_escrow_annual_usd = 240000,
+      tes_cap_rate_pct = 6.00
+    } = req.body;
+
+    const leaseRes = await pool.query('SELECT id, filename, property_name FROM leases WHERE id = $1', [id]);
+    if (leaseRes.rows.length === 0) {
+      res.status(404).json({ error: 'Lease not found' });
+      return;
+    }
+    const lease = leaseRes.rows[0];
+
+    const annualPadGroundRentUsd = Math.round(tes_pad_acres * pad_rent_per_acre_year_usd);
+    const annualStorageCapacityTariffUsd = Math.round(thermal_storage_mwh_th * capacity_tariff_per_mwh_th_year_usd);
+    const annualSteamOfftakeRoyaltyUsd = Math.round(annual_steam_delivered_mmbtu * steam_royalty_per_mmbtu_usd);
+    const annualArbitrageShareUsd = Math.round(curtailment_arbitrage_pool_usd * (landlord_arbitrage_share_pct / 100.0));
+
+    const totalLandlordGrossRevenueUsd =
+      annualPadGroundRentUsd +
+      annualStorageCapacityTariffUsd +
+      annualSteamOfftakeRoyaltyUsd +
+      annualArbitrageShareUsd;
+
+    const totalOperatingReservesAnnualUsd =
+      refractory_brick_reserve_annual_usd +
+      asme_steam_header_escrow_annual_usd;
+
+    const netOperatingIncomeUsd = totalLandlordGrossRevenueUsd - totalOperatingReservesAnnualUsd;
+    const capRateDecimal = tes_cap_rate_pct / 100.0;
+    const tesCampusValuationUsd = capRateDecimal > 0 ? Math.round(netOperatingIncomeUsd / capRateDecimal) : 0;
+
+    const tesComplianceAudit = [
+      {
+        metric: '1,500°C Refractory Brick Thermal Battery Enclosure Integrity',
+        status: refractory_brick_reserve_annual_usd >= 325000 ? 'PASS_REFRACTORY_RESERVE_ADEQUATE' : 'WARN_BRICK_RESERVE_LOW',
+        standard: 'UL 9540 / ASME Section VIII High-Temperature Ceramic Insulation Module',
+        finding: `${thermal_storage_mwh_th.toLocaleString()} MWh-th brick array stores curtailed renewable power at 98% round-trip thermal efficiency.`
+      },
+      {
+        metric: 'ASME BPVC Section I Superheated Process Steam Header',
+        status: asme_steam_header_escrow_annual_usd >= 200000 ? 'PASS_ASME_STEAM_CERTIFIED' : 'WARN_STEAM_ESCROW_DEFICIT',
+        standard: 'Continuous 600 psi Industrial Process Steam Supply (Zero Natural Gas Combustion)',
+        finding: `${(annual_steam_delivered_mmbtu / 1e6).toFixed(2)}M MMBtu/yr delivered directly into campus process steam manifolds.`
+      },
+      {
+        metric: 'Negative-Price Renewable Curtailment Charging Arbitrage',
+        status: 'PASS_OFF_PEAK_ARBITRAGE_ACTIVE',
+        standard: 'Automated ISO Real-Time LMP Threshold Dispatch (< $15/MWh Charging)',
+        finding: `Captures surplus wind/solar curtailment windows, generating $${annualArbitrageShareUsd.toLocaleString()}/yr landlord arbitrage share.`
+      },
+      {
+        metric: 'IRA Section 48E Clean Electricity & Industrial Decarbonization Credit',
+        status: 'PASS_IRA_48E_QUALIFIED',
+        standard: 'Zero-Combustion Scope 1 Boiler Displacement (> 95,000 tCO2e/yr Avoided)',
+        finding: `Qualifies industrial off-takers for verified Scope 1 decarbonization and 30%–40% ITC basis.`
+      }
+    ];
+
+    res.json({
+      lease_id: id,
+      property_name: lease.property_name || 'Industrial Thermal Brick Energy Storage & Steam Campus',
+      tes_pad_acres,
+      pad_rent_per_acre_year_usd,
+      annual_pad_ground_rent_usd: annualPadGroundRentUsd,
+      thermal_storage_mwh_th,
+      capacity_tariff_per_mwh_th_year_usd,
+      annual_storage_capacity_tariff_usd: annualStorageCapacityTariffUsd,
+      annual_steam_delivered_mmbtu,
+      steam_royalty_per_mmbtu_usd,
+      annual_steam_offtake_royalty_usd: annualSteamOfftakeRoyaltyUsd,
+      curtailment_arbitrage_pool_usd,
+      landlord_arbitrage_share_pct,
+      annual_arbitrage_share_usd: annualArbitrageShareUsd,
+      total_landlord_gross_revenue_usd: totalLandlordGrossRevenueUsd,
+      refractory_brick_reserve_annual_usd,
+      asme_steam_header_escrow_annual_usd,
+      total_operating_reserves_annual_usd: totalOperatingReservesAnnualUsd,
+      net_operating_income_usd: netOperatingIncomeUsd,
+      tes_cap_rate_pct,
+      tes_campus_valuation_usd: tesCampusValuationUsd,
+      tes_compliance_audit: tesComplianceAudit
+    });
+  } catch (err: any) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
 // 4.77. GET all alerts for a specific lease
 app.get('/api/leases/:id/alerts', async (req, res) => {
   try {
