@@ -6,6 +6,7 @@ import { OrbitalSpaceLaunchView, SafBiorefineryView, OtecMarineEnergyView, RailI
 import { EgsGeothermalPowerView, GreenSteelDriView, PrecisionFermentationView, SovereignAiEdgeView, ElectricBargeTerminalView } from '@/components/Phase30Modelers';
 import { PumpedHydroStorageView, GreenAmmoniaBunkeringView, HumanoidRoboticsGigafactoryView, RareEarthRefiningView, OrbitalQkdGatewayView } from '@/components/Phase31Modelers';
 import { ThermalBrickSteamView, BiocharCdrHubView, ElectricAviationHubView, AiCloudLabFoundryView, AquiferWaterBankView } from '@/components/Phase32Modelers';
+import { CaesSaltCavernView, GreenCementKilnView, BvlosDroneNestView, CellTherapyCryoHubView, RasAquacultureCampusView } from '@/components/Phase33Modelers';
 import { MODULE_CATEGORIES, MODULE_REGISTRY, ModuleCategory, ModuleCommandPaletteModal, InfrastructureRollupView } from '@/components/InfrastructureCommandCenter';
 
 interface Lease {
@@ -1034,7 +1035,7 @@ export default function LeaseLogicApp() {
   const [loadingAf, setLoadingAf] = useState(false);
 
   // Tabs: 'abstract' | 'chat' | 'schedule' | 'review' | 'effective' | 'cam_audit' | 'esg' | 'negotiation' | 'sublease' | 'accounting' | 'strategy' | 'spatial' | 'approvals' | 'carbon' | 'buyout' | 'drafter' | 'inflation' | 'regulatory' | 'restructure' | 'cam_dispute' | 'tax_calc' | 'carbon_marketplace' | 'coi_audit' | 'fitout_estimator' | 'sublease_royalty' | 'zoning_screener' | 'demand_response' | 'industrial_logistics' | 'ev_charging' | 'climate_risk' | 'iot_occupancy' | 'estoppel_waiver' | 'version_diff' | 'solar_bess' | 'bms_diagnostics' | 'break_optimizer' | 'lab_compliance' | 'cmbs_debt' | 'water_leak' | 'argus_dcf' | 'ev_microgrid' | 'construction_delay' | 'cold_storage' | 'syndication_waterfall' | 'datacenter_pue' | 'mob_compliance' | 'cool_roof_uhi' | 'abandonment_recovery' | 'geothermal_gshp' | 'condemnation_taking' | 'vertiport_aam' | 'agrivoltaics_ground_lease' | 'port_ftz_logistics' | 'telecom_5g' | 'film_soundstage' | 'brownfield_remediation' | 'hospitality_revpar' | 'port_terminal' | 'cea_farm' | 'self_storage' | 'aviation_fbo' | 'hyperscale_ai' | 'radiopharmacy' | 'theme_park' | 'hsr_station' | 'grid_bess' | 'desalination_swro' | 'stadium_arena' | 'spaceport_launch' | 'nuclear_smr' | 'green_hydrogen' | 'dac_carbon_hub' | 'offshore_wind_port' | 'fusion_power' | 'battery_metals' | 'biomanufacturing_foundry' | 'autonomous_freight'
-  const [activeTab, setActiveTab] = useState<'abstract' | 'chat' | 'schedule' | 'review' | 'effective' | 'cam_audit' | 'esg' | 'negotiation' | 'sublease' | 'accounting' | 'strategy' | 'spatial' | 'approvals' | 'carbon' | 'buyout' | 'drafter' | 'inflation' | 'regulatory' | 'restructure' | 'cam_dispute' | 'tax_calc' | 'carbon_marketplace' | 'coi_audit' | 'fitout_estimator' | 'sublease_royalty' | 'zoning_screener' | 'demand_response' | 'industrial_logistics' | 'ev_charging' | 'climate_risk' | 'iot_occupancy' | 'estoppel_waiver' | 'version_diff' | 'solar_bess' | 'bms_diagnostics' | 'break_optimizer' | 'lab_compliance' | 'cmbs_debt' | 'water_leak' | 'argus_dcf' | 'ev_microgrid' | 'construction_delay' | 'cold_storage' | 'syndication_waterfall' | 'datacenter_pue' | 'mob_compliance' | 'cool_roof_uhi' | 'abandonment_recovery' | 'geothermal_gshp' | 'condemnation_taking' | 'vertiport_aam' | 'agrivoltaics_ground_lease' | 'port_ftz_logistics' | 'telecom_5g' | 'film_soundstage' | 'brownfield_remediation' | 'hospitality_revpar' | 'port_terminal' | 'cea_farm' | 'self_storage' | 'aviation_fbo' | 'hyperscale_ai' | 'radiopharmacy' | 'theme_park' | 'hsr_station' | 'grid_bess' | 'desalination_swro' | 'stadium_arena' | 'spaceport_launch' | 'nuclear_smr' | 'green_hydrogen' | 'dac_carbon_hub' | 'offshore_wind_port' | 'fusion_power' | 'battery_metals' | 'biomanufacturing_foundry' | 'autonomous_freight' | 'semiconductor_fab' | 'quantum_cryogenic' | 'subsea_cls' | 'satellite_teleport' | 'orbital_space_launch' | 'saf_biorefinery' | 'otec_marine_energy' | 'rail_inland_port' | 'hvdc_converter_station' | 'egs_geothermal_power' | 'green_steel_dri' | 'precision_fermentation' | 'sovereign_ai_edge' | 'electric_barge_terminal' | 'pumped_hydro_storage' | 'green_ammonia_bunkering' | 'humanoid_robotics_gigafactory' | 'rare_earth_refining' | 'orbital_qkd_gateway' | 'thermal_brick_steam' | 'biochar_cdr_hub' | 'electric_aviation_hub' | 'ai_cloud_lab_foundry' | 'aquifer_water_bank'>('abstract');
+  const [activeTab, setActiveTab] = useState<'abstract' | 'chat' | 'schedule' | 'review' | 'effective' | 'cam_audit' | 'esg' | 'negotiation' | 'sublease' | 'accounting' | 'strategy' | 'spatial' | 'approvals' | 'carbon' | 'buyout' | 'drafter' | 'inflation' | 'regulatory' | 'restructure' | 'cam_dispute' | 'tax_calc' | 'carbon_marketplace' | 'coi_audit' | 'fitout_estimator' | 'sublease_royalty' | 'zoning_screener' | 'demand_response' | 'industrial_logistics' | 'ev_charging' | 'climate_risk' | 'iot_occupancy' | 'estoppel_waiver' | 'version_diff' | 'solar_bess' | 'bms_diagnostics' | 'break_optimizer' | 'lab_compliance' | 'cmbs_debt' | 'water_leak' | 'argus_dcf' | 'ev_microgrid' | 'construction_delay' | 'cold_storage' | 'syndication_waterfall' | 'datacenter_pue' | 'mob_compliance' | 'cool_roof_uhi' | 'abandonment_recovery' | 'geothermal_gshp' | 'condemnation_taking' | 'vertiport_aam' | 'agrivoltaics_ground_lease' | 'port_ftz_logistics' | 'telecom_5g' | 'film_soundstage' | 'brownfield_remediation' | 'hospitality_revpar' | 'port_terminal' | 'cea_farm' | 'self_storage' | 'aviation_fbo' | 'hyperscale_ai' | 'radiopharmacy' | 'theme_park' | 'hsr_station' | 'grid_bess' | 'desalination_swro' | 'stadium_arena' | 'spaceport_launch' | 'nuclear_smr' | 'green_hydrogen' | 'dac_carbon_hub' | 'offshore_wind_port' | 'fusion_power' | 'battery_metals' | 'biomanufacturing_foundry' | 'autonomous_freight' | 'semiconductor_fab' | 'quantum_cryogenic' | 'subsea_cls' | 'satellite_teleport' | 'orbital_space_launch' | 'saf_biorefinery' | 'otec_marine_energy' | 'rail_inland_port' | 'hvdc_converter_station' | 'egs_geothermal_power' | 'green_steel_dri' | 'precision_fermentation' | 'sovereign_ai_edge' | 'electric_barge_terminal' | 'pumped_hydro_storage' | 'green_ammonia_bunkering' | 'humanoid_robotics_gigafactory' | 'rare_earth_refining' | 'orbital_qkd_gateway' | 'thermal_brick_steam' | 'biochar_cdr_hub' | 'electric_aviation_hub' | 'ai_cloud_lab_foundry' | 'aquifer_water_bank' | 'caes_salt_cavern' | 'green_cement_kiln' | 'bvlos_drone_nest' | 'cell_therapy_cryohub' | 'ras_aquaculture_campus'>('abstract');
 
 
 
@@ -7790,6 +7791,21 @@ export default function LeaseLogicApp() {
                 </div>
                 <div className={`tab ${activeTab === 'aquifer_water_bank' ? 'active' : ''}`} onClick={() => setActiveTab('aquifer_water_bank')}>
                   💧 Aquifer Water Bank (ASR)
+                </div>
+                <div className={`tab ${activeTab === 'caes_salt_cavern' ? 'active' : ''}`} onClick={() => setActiveTab('caes_salt_cavern')}>
+                  ⚡ CAES Salt-Cavern LDES
+                </div>
+                <div className={`tab ${activeTab === 'green_cement_kiln' ? 'active' : ''}`} onClick={() => setActiveTab('green_cement_kiln')}>
+                  🧱 Green Cement & LC3 Kiln
+                </div>
+                <div className={`tab ${activeTab === 'bvlos_drone_nest' ? 'active' : ''}`} onClick={() => setActiveTab('bvlos_drone_nest')}>
+                  🛰️ BVLOS Drone Nest Grid
+                </div>
+                <div className={`tab ${activeTab === 'cell_therapy_cryohub' ? 'active' : ''}`} onClick={() => setActiveTab('cell_therapy_cryohub')}>
+                  🧬 Cell-Therapy CryoHub
+                </div>
+                <div className={`tab ${activeTab === 'ras_aquaculture_campus' ? 'active' : ''}`} onClick={() => setActiveTab('ras_aquaculture_campus')}>
+                  🐟 Land-Based RAS Campus
                 </div>
                 <div className={`tab ${activeTab === 'hospitality_revpar' ? 'active' : ''}`} onClick={() => { setActiveTab('hospitality_revpar'); handleRunHospitality(); }}>
                   🏨 Hospitality & RevPAR
@@ -19046,6 +19062,16 @@ export default function LeaseLogicApp() {
                 <AiCloudLabFoundryView leaseId={selectedLease?.id || ''} apiBase={API_BASE} />
               ) : activeTab === 'aquifer_water_bank' ? (
                 <AquiferWaterBankView leaseId={selectedLease?.id || ''} apiBase={API_BASE} />
+              ) : activeTab === 'caes_salt_cavern' ? (
+                <CaesSaltCavernView leaseId={selectedLease?.id || ''} apiBase={API_BASE} />
+              ) : activeTab === 'green_cement_kiln' ? (
+                <GreenCementKilnView leaseId={selectedLease?.id || ''} apiBase={API_BASE} />
+              ) : activeTab === 'bvlos_drone_nest' ? (
+                <BvlosDroneNestView leaseId={selectedLease?.id || ''} apiBase={API_BASE} />
+              ) : activeTab === 'cell_therapy_cryohub' ? (
+                <CellTherapyCryoHubView leaseId={selectedLease?.id || ''} apiBase={API_BASE} />
+              ) : activeTab === 'ras_aquaculture_campus' ? (
+                <RasAquacultureCampusView leaseId={selectedLease?.id || ''} apiBase={API_BASE} />
 ) : activeTab === 'hospitality_revpar' ? (
                 <div className="glass" style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: '20px', padding: '20px', overflowY: 'auto' }}>
                   {/* Header */}

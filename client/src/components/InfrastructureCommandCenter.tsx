@@ -79,6 +79,7 @@ export const MODULE_REGISTRY: ModuleRegistryItem[] = [
   { id: 'green_ammonia_bunkering', label: '🧪 Green Ammonia Bunkering', category: 'Energy & Cleantech', keywords: 'nh3 cryogenic bunkering api 625 imo igf bog export' },
   { id: 'thermal_brick_steam', label: '🌡️ Thermal Brick & Steam', category: 'Energy & Cleantech', keywords: 'tes carnot refractory brick process steam curtailment 48e' },
   { id: 'biochar_cdr_hub', label: '🌿 Biochar CDR Pyrolysis', category: 'Energy & Cleantech', keywords: 'biochar carbon removal corc puro isometric pyrolysis syngas' },
+  { id: 'caes_salt_cavern', label: '⚡ CAES Salt-Cavern LDES', category: 'Energy & Cleantech', keywords: 'compressed air energy storage salt cavern adiabatic ldes api 1170' },
 
   // Deep-Tech & Bio
   { id: 'datacenter_pue', label: '🛰️ Data Center PUE', category: 'Deep-Tech & Bio', keywords: 'colocation mw ups cooling' },
@@ -95,6 +96,7 @@ export const MODULE_REGISTRY: ModuleRegistryItem[] = [
   { id: 'sovereign_ai_edge', label: '⚡ Sovereign AI Edge Pods', category: 'Deep-Tech & Bio', keywords: 'micro data center liquid cooled fedramp gaia-x ixp' },
   { id: 'humanoid_robotics_gigafactory', label: '🤖 Humanoid Robotics Fab', category: 'Deep-Tech & Bio', keywords: 'humanoid robotics gigafactory teleop actuator iso 10218 nfpa 855' },
   { id: 'ai_cloud_lab_foundry', label: '🔬 AI Cloud Lab Foundry', category: 'Deep-Tech & Bio', keywords: 'drug discovery autonomous robotics wet lab hts assay nmr bsl2' },
+  { id: 'cell_therapy_cryohub', label: '🧬 Cell-Therapy CryoHub', category: 'Deep-Tech & Bio', keywords: 'mrna lnp car-t autologous ln2 cryo iso-5 fda 1271 coi' },
 
   // Mobility & Subsea
   { id: 'industrial_logistics', label: '📦 Industrial Logistics', category: 'Mobility & Subsea', keywords: 'warehouse dock clear height' },
@@ -111,6 +113,7 @@ export const MODULE_REGISTRY: ModuleRegistryItem[] = [
   { id: 'electric_barge_terminal', label: '🚢 Electric Barge Terminal', category: 'Mobility & Subsea', keywords: 'inland river barge shore power amp battery swap usace' },
   { id: 'orbital_qkd_gateway', label: '🛰️ Orbital Laser & QKD Hub', category: 'Mobility & Subsea', keywords: 'leo optical laser relay quantum key distribution qkd etsi adaptive optics' },
   { id: 'electric_aviation_hub', label: '✈️ Electric eSTOL Hub', category: 'Mobility & Subsea', keywords: 'regional electric aircraft estol mcs apron faa 139 arff' },
+  { id: 'bvlos_drone_nest', label: '🛰️ BVLOS Drone Nest Grid', category: 'Mobility & Subsea', keywords: 'drone delivery bvlos faa 108 135 diab radar utm rooftop' },
 
   // Real Assets & Ops
   { id: 'spatial', label: '📍 Spatial', category: 'Real Assets & Ops', keywords: 'floorplan map occupancy' },
@@ -130,7 +133,9 @@ export const MODULE_REGISTRY: ModuleRegistryItem[] = [
   { id: 'hospitality_revpar', label: '🏨 Hospitality & RevPAR', category: 'Real Assets & Ops', keywords: 'hotel adr f&b royalty' },
   { id: 'green_steel_dri', label: '🏗️ Green Steel H2-DRI Mill', category: 'Real Assets & Ops', keywords: 'direct reduced iron eaf steel cbam hydrogen substation' },
   { id: 'rare_earth_refining', label: '⛏️ Rare-Earth Magnet Campus', category: 'Real Assets & Ops', keywords: 'ree ndpr ndfeb magnet 45x norm tailings solvent extraction' },
-  { id: 'aquifer_water_bank', label: '💧 Aquifer Water Bank (ASR)', category: 'Real Assets & Ops', keywords: 'asr aquifer storage recovery recycled water uic class v pfas drought' }
+  { id: 'aquifer_water_bank', label: '💧 Aquifer Water Bank (ASR)', category: 'Real Assets & Ops', keywords: 'asr aquifer storage recovery recycled water uic class v pfas drought' },
+  { id: 'green_cement_kiln', label: '🧱 Green Cement & LC3 Kiln', category: 'Real Assets & Ops', keywords: 'electrochemical cement lc3 astm c1157 45q mineralization neshap' },
+  { id: 'ras_aquaculture_campus', label: '🐟 Land-Based RAS Campus', category: 'Real Assets & Ops', keywords: 'recirculating aquaculture salmon mbbr biofilter npdes haccp' }
 ];
 
 export const MODULE_CATEGORIES: ModuleCategory[] = [
