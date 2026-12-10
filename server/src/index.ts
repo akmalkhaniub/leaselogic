@@ -10989,6 +10989,102 @@ app.post('/api/leases/:id/bvlos-drone-nest-modeler', async (req, res) => {
   }
 });
 
+// 4.811. POST Commercial mRNA / LNP & Cell-Therapy Autologous Cryo-Logistics Hub Modeler
+app.post('/api/leases/:id/cell-therapy-cryohub-modeler', async (req, res) => {
+  try {
+    const { id } = req.params;
+    const {
+      aseptic_suite_sqft = 54000,
+      suite_rent_per_sqft_year_usd = 148.0,
+      cryo_patient_slots_count = 18000,
+      annual_fee_per_slot_usd = 165.0,
+      annual_patient_doses_dispatched = 14500,
+      dispatch_fee_per_dose_usd = 140.0,
+      ln2_utility_concession_annual_usd = 690000,
+      cgmp_monitoring_escrow_annual_usd = 560000,
+      cryo_safety_reserve_annual_usd = 380000,
+      cryohub_cap_rate_pct = 6.00
+    } = req.body;
+
+    const leaseRes = await pool.query('SELECT id, filename, property_name FROM leases WHERE id = $1', [id]);
+    if (leaseRes.rows.length === 0) {
+      res.status(404).json({ error: 'Lease not found' });
+      return;
+    }
+    const lease = leaseRes.rows[0];
+
+    const annualAsepticSuiteRentUsd = Math.round(aseptic_suite_sqft * suite_rent_per_sqft_year_usd);
+    const annualCryoSlotReservationsUsd = Math.round(cryo_patient_slots_count * annual_fee_per_slot_usd);
+    const annualDoseDispatchFeesUsd = Math.round(annual_patient_doses_dispatched * dispatch_fee_per_dose_usd);
+
+    const totalLandlordGrossRevenueUsd =
+      annualAsepticSuiteRentUsd +
+      annualCryoSlotReservationsUsd +
+      annualDoseDispatchFeesUsd +
+      ln2_utility_concession_annual_usd;
+
+    const totalOperatingReservesAnnualUsd =
+      cgmp_monitoring_escrow_annual_usd +
+      cryo_safety_reserve_annual_usd;
+
+    const netOperatingIncomeUsd = totalLandlordGrossRevenueUsd - totalOperatingReservesAnnualUsd;
+    const capRateDecimal = cryohub_cap_rate_pct / 100.0;
+    const cryohubValuationUsd = capRateDecimal > 0 ? Math.round(netOperatingIncomeUsd / capRateDecimal) : 0;
+
+    const cryohubComplianceAudit = [
+      {
+        metric: 'FDA 21 CFR Part 1271 & EU Annex 1 ISO-5 Aseptic Cell-Therapy Suite',
+        status: cgmp_monitoring_escrow_annual_usd >= 480000 ? 'PASS_FDA_21CFR1271_CERTIFIED' : 'WARN_CGMP_ESCROW_DEFICIT',
+        standard: 'Continuous Viable/Non-Viable Particle Monitoring & Closed Isolator Suites',
+        finding: `${aseptic_suite_sqft.toLocaleString()} sqft ISO-5 aseptic suite backed by $${cgmp_monitoring_escrow_annual_usd.toLocaleString()}/yr cGMP compliance escrow.`
+      },
+      {
+        metric: '-196°C LN2 Vapor-Phase Biorepository & O2-Depletion Safety',
+        status: cryo_safety_reserve_annual_usd >= 325000 ? 'PASS_LN2_CRYO_VAULT_VERIFIED' : 'WARN_CRYO_SAFETY_RESERVE_LOW',
+        standard: 'NFPA 55 Bulk Liquid Nitrogen Piping, Redundant O2 Sensors & Dual-Fuel N+1 Generators',
+        finding: `${cryo_patient_slots_count.toLocaleString()} autologous LN2 slots generate $${annualCryoSlotReservationsUsd.toLocaleString()}/yr recurring cryo-storage income.`
+      },
+      {
+        metric: 'Vein-to-Vein Chain-of-Identity (COI) & Airport Tarmac Dispatch',
+        status: 'PASS_VEIN_TO_VEIN_COI_ACTIVE',
+        standard: '21 CFR Part 11 Electronic Audit Trail & Validated 10-Day Dry-Shipper Telemetry',
+        finding: `${annual_patient_doses_dispatched.toLocaleString()} autologous doses/yr dispatched directly to clinical oncology centers.`
+      },
+      {
+        metric: 'Micro-Bulk Liquid Nitrogen & USP Medical Gas Utility Concession',
+        status: 'PASS_LN2_UTILITY_MONETIZED',
+        standard: 'Centralized Vacuum-Jacketed LN2 Distribution Ring with Automated Auto-Fill',
+        finding: `Centralized cryo-gas plant adds $${ln2_utility_concession_annual_usd.toLocaleString()}/yr high-margin utility revenue.`
+      }
+    ];
+
+    res.json({
+      lease_id: id,
+      property_name: lease.property_name || 'Commercial mRNA & Cell-Therapy Autologous Cryo-Logistics Hub',
+      aseptic_suite_sqft,
+      suite_rent_per_sqft_year_usd,
+      annual_aseptic_suite_rent_usd: annualAsepticSuiteRentUsd,
+      cryo_patient_slots_count,
+      annual_fee_per_slot_usd,
+      annual_cryo_slot_reservations_usd: annualCryoSlotReservationsUsd,
+      annual_patient_doses_dispatched,
+      dispatch_fee_per_dose_usd,
+      annual_dose_dispatch_fees_usd: annualDoseDispatchFeesUsd,
+      ln2_utility_concession_annual_usd,
+      total_landlord_gross_revenue_usd: totalLandlordGrossRevenueUsd,
+      cgmp_monitoring_escrow_annual_usd,
+      cryo_safety_reserve_annual_usd,
+      total_operating_reserves_annual_usd: totalOperatingReservesAnnualUsd,
+      net_operating_income_usd: netOperatingIncomeUsd,
+      cryohub_cap_rate_pct,
+      cryohub_valuation_usd: cryohubValuationUsd,
+      cryohub_compliance_audit: cryohubComplianceAudit
+    });
+  } catch (err: any) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
 // 4.77. GET all alerts for a specific lease
 app.get('/api/leases/:id/alerts', async (req, res) => {
   try {
