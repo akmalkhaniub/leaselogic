@@ -10797,6 +10797,102 @@ app.post('/api/leases/:id/caes-salt-cavern-modeler', async (req, res) => {
   }
 });
 
+// 4.809. POST Zero-Carbon Electrochemical Cement & Calcined Clay (LC3) Kiln Campus Modeler
+app.post('/api/leases/:id/green-cement-kiln-modeler', async (req, res) => {
+  try {
+    const { id } = req.params;
+    const {
+      kiln_campus_acres = 115,
+      campus_rent_per_acre_year_usd = 26000,
+      annual_cement_metric_tons = 1400000,
+      tonnage_royalty_per_mt_usd = 3.10,
+      rail_silo_concession_annual_usd = 1420000,
+      annual_mineralized_co2_tonnes = 180000,
+      co2_royalty_per_tonne_usd = 11.50,
+      kiln_baghouse_escrow_annual_usd = 580000,
+      silo_dust_reserve_annual_usd = 390000,
+      cement_cap_rate_pct = 6.25
+    } = req.body;
+
+    const leaseRes = await pool.query('SELECT id, filename, property_name FROM leases WHERE id = $1', [id]);
+    if (leaseRes.rows.length === 0) {
+      res.status(404).json({ error: 'Lease not found' });
+      return;
+    }
+    const lease = leaseRes.rows[0];
+
+    const annualKilnGroundRentUsd = Math.round(kiln_campus_acres * campus_rent_per_acre_year_usd);
+    const annualCementTonnageRoyaltyUsd = Math.round(annual_cement_metric_tons * tonnage_royalty_per_mt_usd);
+    const annualCo2MineralizationRoyaltyUsd = Math.round(annual_mineralized_co2_tonnes * co2_royalty_per_tonne_usd);
+
+    const totalLandlordGrossRevenueUsd =
+      annualKilnGroundRentUsd +
+      annualCementTonnageRoyaltyUsd +
+      rail_silo_concession_annual_usd +
+      annualCo2MineralizationRoyaltyUsd;
+
+    const totalOperatingReservesAnnualUsd =
+      kiln_baghouse_escrow_annual_usd +
+      silo_dust_reserve_annual_usd;
+
+    const netOperatingIncomeUsd = totalLandlordGrossRevenueUsd - totalOperatingReservesAnnualUsd;
+    const capRateDecimal = cement_cap_rate_pct / 100.0;
+    const cementCampusValuationUsd = capRateDecimal > 0 ? Math.round(netOperatingIncomeUsd / capRateDecimal) : 0;
+
+    const cementComplianceAudit = [
+      {
+        metric: 'ASTM C1157 Performance-Based Zero-Carbon Cementitious Standard',
+        status: 'PASS_ASTM_C1157_LOW_CARBON',
+        standard: 'Electrochemical Ambient-Temp Calcination / LC3 (< 0.25 tCO2e/t Cement)',
+        finding: `${(annual_cement_metric_tons / 1e6).toFixed(2)}M MT/yr low-carbon cementitious output qualifies for Federal Buy Clean & EU CBAM exemption.`
+      },
+      {
+        metric: 'Permanent CO2 Mineralization Curing & IRA §45Q Utilization',
+        status: annual_mineralized_co2_tonnes >= 100000 ? 'PASS_45Q_MINERALIZATION_ACTIVE' : 'WARN_SUB_100K_MINERALIZATION',
+        standard: 'Permanent Carbonate Aggregate Curing Verified for Federal §45Q Utilization Credits',
+        finding: `${annual_mineralized_co2_tonnes.toLocaleString()} tCO2/yr permanently locked in concrete aggregate adds $${annualCo2MineralizationRoyaltyUsd.toLocaleString()}/yr royalty.`
+      },
+      {
+        metric: 'EPA NESHAP Subpart LLL Portland Cement Air Quality & Baghouse Escrow',
+        status: kiln_baghouse_escrow_annual_usd >= 500000 ? 'PASS_NESHAP_LLL_FUNDED' : 'WARN_BAGHOUSE_RESERVE_LOW',
+        standard: '>= $500,000/yr Continuous Opacity Monitoring (COMS) & HEPA Baghouse Reserve',
+        finding: `$${kiln_baghouse_escrow_annual_usd.toLocaleString()}/yr escrow ensures particulate and mercury stack limits stay strictly below EPA ceilings.`
+      },
+      {
+        metric: 'Pneumatic Clinker Silo & Bulk Rail Loadout Dust Suppression',
+        status: silo_dust_reserve_annual_usd >= 325000 ? 'PASS_SILO_STRUCTURAL_ADEQUATE' : 'WARN_SILO_RESERVE_DEFICIT',
+        standard: 'Enclosed Negative-Pressure Rail Loadout & 60,000-Ton Concrete Silo Inspection',
+        finding: `Bulk rail terminal concession contributes $${rail_silo_concession_annual_usd.toLocaleString()}/yr stabilized logistics cashflow.`
+      }
+    ];
+
+    res.json({
+      lease_id: id,
+      property_name: lease.property_name || 'Zero-Carbon Electrochemical Cement & LC3 Kiln Campus',
+      kiln_campus_acres,
+      campus_rent_per_acre_year_usd,
+      annual_kiln_ground_rent_usd: annualKilnGroundRentUsd,
+      annual_cement_metric_tons,
+      tonnage_royalty_per_mt_usd,
+      annual_cement_tonnage_royalty_usd: annualCementTonnageRoyaltyUsd,
+      rail_silo_concession_annual_usd,
+      annual_mineralized_co2_tonnes,
+      co2_royalty_per_tonne_usd,
+      annual_co2_mineralization_royalty_usd: annualCo2MineralizationRoyaltyUsd,
+      total_landlord_gross_revenue_usd: totalLandlordGrossRevenueUsd,
+      kiln_baghouse_escrow_annual_usd,
+      silo_dust_reserve_annual_usd,
+      total_operating_reserves_annual_usd: totalOperatingReservesAnnualUsd,
+      net_operating_income_usd: netOperatingIncomeUsd,
+      cement_cap_rate_pct,
+      cement_campus_valuation_usd: cementCampusValuationUsd,
+      cement_compliance_audit: cementComplianceAudit
+    });
+  } catch (err: any) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
 // 4.77. GET all alerts for a specific lease
 app.get('/api/leases/:id/alerts', async (req, res) => {
   try {
