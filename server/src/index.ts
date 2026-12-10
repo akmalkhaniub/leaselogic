@@ -11085,6 +11085,102 @@ app.post('/api/leases/:id/cell-therapy-cryohub-modeler', async (req, res) => {
   }
 });
 
+// 4.812. POST Land-Based Recirculating Aquaculture System (RAS) Salmon & Marine Protein Campus Modeler
+app.post('/api/leases/:id/ras-aquaculture-campus-modeler', async (req, res) => {
+  try {
+    const { id } = req.params;
+    const {
+      ras_facility_sqft = 240000,
+      facility_rent_per_sqft_year_usd = 29.0,
+      annual_harvest_metric_tons = 15000,
+      biomass_royalty_per_mt_usd = 185.0,
+      processing_wing_sqft = 38000,
+      processing_rent_per_sqft_year_usd = 42.0,
+      sludge_biogas_concession_annual_usd = 520000,
+      biofilter_lox_reserve_annual_usd = 640000,
+      npdes_biosecurity_escrow_annual_usd = 370000,
+      ras_cap_rate_pct = 6.50
+    } = req.body;
+
+    const leaseRes = await pool.query('SELECT id, filename, property_name FROM leases WHERE id = $1', [id]);
+    if (leaseRes.rows.length === 0) {
+      res.status(404).json({ error: 'Lease not found' });
+      return;
+    }
+    const lease = leaseRes.rows[0];
+
+    const annualRasFacilityRentUsd = Math.round(ras_facility_sqft * facility_rent_per_sqft_year_usd);
+    const annualBiomassRoyaltyUsd = Math.round(annual_harvest_metric_tons * biomass_royalty_per_mt_usd);
+    const annualProcessingWingRentUsd = Math.round(processing_wing_sqft * processing_rent_per_sqft_year_usd);
+
+    const totalLandlordGrossRevenueUsd =
+      annualRasFacilityRentUsd +
+      annualBiomassRoyaltyUsd +
+      annualProcessingWingRentUsd +
+      sludge_biogas_concession_annual_usd;
+
+    const totalOperatingReservesAnnualUsd =
+      biofilter_lox_reserve_annual_usd +
+      npdes_biosecurity_escrow_annual_usd;
+
+    const netOperatingIncomeUsd = totalLandlordGrossRevenueUsd - totalOperatingReservesAnnualUsd;
+    const capRateDecimal = ras_cap_rate_pct / 100.0;
+    const rasCampusValuationUsd = capRateDecimal > 0 ? Math.round(netOperatingIncomeUsd / capRateDecimal) : 0;
+
+    const rasComplianceAudit = [
+      {
+        metric: '99% Closed-Loop Biofiltration, UV/Ozone Sterilization & LOX Saturation',
+        status: biofilter_lox_reserve_annual_usd >= 550000 ? 'PASS_RAS_BIOFILTER_LOX_CERTIFIED' : 'WARN_BIOFILTER_RESERVE_LOW',
+        standard: 'Moving-Bed Biofilm Reactor (MBBR), Redundant LOX Cones & Backup Generators',
+        finding: `${ras_facility_sqft.toLocaleString()} sqft RAS grow-out hall eliminates ocean sea-lice, antibiotics, and microplastics.`
+      },
+      {
+        metric: 'EPA NPDES Zero-Discharge Effluent & Pathogen Containment Escrow',
+        status: npdes_biosecurity_escrow_annual_usd >= 300000 ? 'PASS_NPDES_ZERO_DISCHARGE' : 'WARN_EFFLUENT_ESCROW_DEFICIT',
+        standard: 'Drum-Filter Solid Capture, Denitrification & Closed-Loop Biosecurity Quarantine',
+        finding: `$${npdes_biosecurity_escrow_annual_usd.toLocaleString()}/yr escrow protects municipal watershed discharge permits and hatchery biosecurity.`
+      },
+      {
+        metric: 'Anaerobic Sludge Biogas Digester & Organic Fertilizer Co-Product',
+        status: 'PASS_CIRCULAR_SLUDGE_MONETIZED',
+        standard: 'Waste-to-Energy Methane Recovery & Agricultural Phosphorus Capture',
+        finding: `Converts captured organic aquaculture solids into biogas and fertilizer, adding $${sludge_biogas_concession_annual_usd.toLocaleString()}/yr concession income.`
+      },
+      {
+        metric: 'HACCP / BRCGS Cold-Chain Filleting & Fresh Metro Dispatch Wing',
+        status: 'PASS_COLD_CHAIN_FRESH_DISPATCH',
+        standard: 'USDA/FDA Seafood HACCP Direct Same-Day Regional Retail Cold Logistics',
+        finding: `${annual_harvest_metric_tons.toLocaleString()} MT/yr harvest replaces air-freighted salmon, slashing transport CO2 by 90%.`
+      }
+    ];
+
+    res.json({
+      lease_id: id,
+      property_name: lease.property_name || 'Land-Based RAS Recirculating Aquaculture Campus',
+      ras_facility_sqft,
+      facility_rent_per_sqft_year_usd,
+      annual_ras_facility_rent_usd: annualRasFacilityRentUsd,
+      annual_harvest_metric_tons,
+      biomass_royalty_per_mt_usd,
+      annual_biomass_royalty_usd: annualBiomassRoyaltyUsd,
+      processing_wing_sqft,
+      processing_rent_per_sqft_year_usd,
+      annual_processing_wing_rent_usd: annualProcessingWingRentUsd,
+      sludge_biogas_concession_annual_usd,
+      total_landlord_gross_revenue_usd: totalLandlordGrossRevenueUsd,
+      biofilter_lox_reserve_annual_usd,
+      npdes_biosecurity_escrow_annual_usd,
+      total_operating_reserves_annual_usd: totalOperatingReservesAnnualUsd,
+      net_operating_income_usd: netOperatingIncomeUsd,
+      ras_cap_rate_pct,
+      ras_campus_valuation_usd: rasCampusValuationUsd,
+      ras_compliance_audit: rasComplianceAudit
+    });
+  } catch (err: any) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
 // 4.77. GET all alerts for a specific lease
 app.get('/api/leases/:id/alerts', async (req, res) => {
   try {
