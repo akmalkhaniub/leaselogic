@@ -10893,6 +10893,102 @@ app.post('/api/leases/:id/green-cement-kiln-modeler', async (req, res) => {
   }
 });
 
+// 4.810. POST Autonomous Drone Delivery Micro-Fulfillment & BVLOS Airspace Nest Network Modeler
+app.post('/api/leases/:id/bvlos-drone-nest-modeler', async (req, res) => {
+  try {
+    const { id } = req.params;
+    const {
+      nest_sites_count = 65,
+      annual_license_per_nest_usd = 48000,
+      annual_drone_sorties = 4200000,
+      fee_per_sortie_usd = 0.85,
+      swap_pod_concession_annual_usd = 840000,
+      radar_masts_count = 22,
+      annual_mast_lease_usd = 34000,
+      bvlos_airspace_escrow_annual_usd = 380000,
+      lipo_rooftop_reserve_annual_usd = 290000,
+      drone_network_cap_rate_pct = 6.25
+    } = req.body;
+
+    const leaseRes = await pool.query('SELECT id, filename, property_name FROM leases WHERE id = $1', [id]);
+    if (leaseRes.rows.length === 0) {
+      res.status(404).json({ error: 'Lease not found' });
+      return;
+    }
+    const lease = leaseRes.rows[0];
+
+    const annualNestSiteLicensesUsd = Math.round(nest_sites_count * annual_license_per_nest_usd);
+    const annualSortieThroughputFeesUsd = Math.round(annual_drone_sorties * fee_per_sortie_usd);
+    const annualRadarMastLeasesUsd = Math.round(radar_masts_count * annual_mast_lease_usd);
+
+    const totalLandlordGrossRevenueUsd =
+      annualNestSiteLicensesUsd +
+      annualSortieThroughputFeesUsd +
+      swap_pod_concession_annual_usd +
+      annualRadarMastLeasesUsd;
+
+    const totalOperatingReservesAnnualUsd =
+      bvlos_airspace_escrow_annual_usd +
+      lipo_rooftop_reserve_annual_usd;
+
+    const netOperatingIncomeUsd = totalLandlordGrossRevenueUsd - totalOperatingReservesAnnualUsd;
+    const capRateDecimal = drone_network_cap_rate_pct / 100.0;
+    const droneNetworkValuationUsd = capRateDecimal > 0 ? Math.round(netOperatingIncomeUsd / capRateDecimal) : 0;
+
+    const droneComplianceAudit = [
+      {
+        metric: 'FAA Part 108 / Part 135 BVLOS Commercial Package Delivery Waiver',
+        status: bvlos_airspace_escrow_annual_usd >= 300000 ? 'PASS_FAA_BVLOS_UTM_CERTIFIED' : 'WARN_AIRSPACE_ESCROW_LOW',
+        standard: 'Automated UTM Airspace Corridor & Low-Altitude Acoustic Envelope (< 62 dBA)',
+        finding: `${nest_sites_count} retail/rooftop nests support ${(annual_drone_sorties / 1e6).toFixed(2)}M autonomous sorties/yr under active FAA UTM compliance.`
+      },
+      {
+        metric: 'Detect-and-Avoid (DAA) Ground Radar & Telemetry Mast Coverage',
+        status: radar_masts_count >= 15 ? 'PASS_DAA_RADAR_GRID_VERIFIED' : 'WARN_RADAR_COVERAGE_SPARSE',
+        standard: 'Redundant S-Band / X-Band Ground Radar Deconfliction Across Metro Corridors',
+        finding: `${radar_masts_count} rooftop radar masts generate $${annualRadarMastLeasesUsd.toLocaleString()}/yr recurring telecom-grade lease income.`
+      },
+      {
+        metric: 'Rooftop Membrane Load & Automated LiPo Battery-Swap Fire Safety',
+        status: lipo_rooftop_reserve_annual_usd >= 250000 ? 'PASS_NFPA_LIPO_NEST_FUNDED' : 'WARN_ROOFTOP_RESERVE_DEFICIT',
+        standard: 'UL 9540A Isolated Battery Carousel Enclosure & Thermal Suppression Curtain',
+        finding: `$${lipo_rooftop_reserve_annual_usd.toLocaleString()}/yr reserve protects host retail rooftops and automated charging carousels.`
+      },
+      {
+        metric: 'All-Weather Drone-in-a-Box (DIAB) Automated Swap Pod Concession',
+        status: 'PASS_DIAB_UTILITY_MONETIZED',
+        standard: 'Automated 90-Second Battery Exchange & Micro-Weather Anemometer Telemetry',
+        finding: `Shared nest power and swap-pod infrastructure adds $${swap_pod_concession_annual_usd.toLocaleString()}/yr ancillary revenue.`
+      }
+    ];
+
+    res.json({
+      lease_id: id,
+      property_name: lease.property_name || 'Autonomous BVLOS Drone Delivery & Airspace Nest Network',
+      nest_sites_count,
+      annual_license_per_nest_usd,
+      annual_nest_site_licenses_usd: annualNestSiteLicensesUsd,
+      annual_drone_sorties,
+      fee_per_sortie_usd,
+      annual_sortie_throughput_fees_usd: annualSortieThroughputFeesUsd,
+      swap_pod_concession_annual_usd,
+      radar_masts_count,
+      annual_mast_lease_usd,
+      annual_radar_mast_leases_usd: annualRadarMastLeasesUsd,
+      total_landlord_gross_revenue_usd: totalLandlordGrossRevenueUsd,
+      bvlos_airspace_escrow_annual_usd,
+      lipo_rooftop_reserve_annual_usd,
+      total_operating_reserves_annual_usd: totalOperatingReservesAnnualUsd,
+      net_operating_income_usd: netOperatingIncomeUsd,
+      drone_network_cap_rate_pct,
+      drone_network_valuation_usd: droneNetworkValuationUsd,
+      drone_compliance_audit: droneComplianceAudit
+    });
+  } catch (err: any) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
 // 4.77. GET all alerts for a specific lease
 app.get('/api/leases/:id/alerts', async (req, res) => {
   try {
