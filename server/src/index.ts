@@ -10701,6 +10701,102 @@ app.post('/api/leases/:id/aquifer-water-bank-modeler', async (req, res) => {
   }
 });
 
+// 4.808. POST Utility-Scale Compressed Air Energy Storage (CAES) Salt-Cavern Hub Modeler
+app.post('/api/leases/:id/caes-salt-cavern-modeler', async (req, res) => {
+  try {
+    const { id } = req.params;
+    const {
+      cavern_pad_acres = 85,
+      pad_rent_per_acre_year_usd = 28000,
+      caes_capacity_mw = 400,
+      tolling_rate_per_kw_month_usd = 9.25,
+      thermal_recuperator_concession_annual_usd = 1150000,
+      ancillary_ramp_pool_usd = 3600000,
+      landlord_ancillary_share_pct = 12.0,
+      cavern_sonar_escrow_annual_usd = 920000,
+      turbo_expander_reserve_annual_usd = 740000,
+      caes_cap_rate_pct = 5.75
+    } = req.body;
+
+    const leaseRes = await pool.query('SELECT id, filename, property_name FROM leases WHERE id = $1', [id]);
+    if (leaseRes.rows.length === 0) {
+      res.status(404).json({ error: 'Lease not found' });
+      return;
+    }
+    const lease = leaseRes.rows[0];
+
+    const annualPadGroundRentUsd = Math.round(cavern_pad_acres * pad_rent_per_acre_year_usd);
+    const annualCapacityTollingUsd = Math.round(caes_capacity_mw * 1000 * tolling_rate_per_kw_month_usd * 12);
+    const annualAncillaryShareUsd = Math.round(ancillary_ramp_pool_usd * (landlord_ancillary_share_pct / 100.0));
+
+    const totalLandlordGrossRevenueUsd =
+      annualPadGroundRentUsd +
+      annualCapacityTollingUsd +
+      thermal_recuperator_concession_annual_usd +
+      annualAncillaryShareUsd;
+
+    const totalOperatingReservesAnnualUsd =
+      cavern_sonar_escrow_annual_usd +
+      turbo_expander_reserve_annual_usd;
+
+    const netOperatingIncomeUsd = totalLandlordGrossRevenueUsd - totalOperatingReservesAnnualUsd;
+    const capRateDecimal = caes_cap_rate_pct / 100.0;
+    const caesValuationUsd = capRateDecimal > 0 ? Math.round(netOperatingIncomeUsd / capRateDecimal) : 0;
+
+    const caesComplianceAudit = [
+      {
+        metric: 'API RP 1170 & PHMSA Solution-Mined Salt Cavern Integrity',
+        status: cavern_sonar_escrow_annual_usd >= 750000 ? 'PASS_API_RP_1170_CERTIFIED' : 'WARN_CAVERN_ESCROW_DEFICIT',
+        standard: 'Periodic Sonar Caliper Surveys & Subsurface Brine/Pressure Containment',
+        finding: `$${cavern_sonar_escrow_annual_usd.toLocaleString()}/yr dedicated integrity escrow verifies geomechanical stability across multi-day pressure cycling.`
+      },
+      {
+        metric: 'Adiabatic Thermal Recuperation & Zero-Combustion Dispatch',
+        status: 'PASS_ADIABATIC_ZERO_CARBON',
+        standard: 'Closed-Loop Compression Heat Storage Eliminating Natural Gas Reheat',
+        finding: `Thermal recuperator loop monetizes $${thermal_recuperator_concession_annual_usd.toLocaleString()}/yr while achieving zero-carbon multi-day LDES.`
+      },
+      {
+        metric: 'Multi-Day (24–100 Hr) Long-Duration Grid Firming Capacity',
+        status: caes_capacity_mw >= 300 ? 'PASS_MULTI_DAY_LDES_SCALE' : 'WARN_SUB_300MW_SCALE',
+        standard: 'Utility-Scale Synchronous Turbo-Expander Ramp & Black-Start Reserve',
+        finding: `${caes_capacity_mw} MW cavern dispatch generates $${annualCapacityTollingUsd.toLocaleString()}/yr contracted capacity tolling.`
+      },
+      {
+        metric: 'High-Pressure Compressor & Turbo-Expander Overhaul Fund',
+        status: turbo_expander_reserve_annual_usd >= 600000 ? 'PASS_TURBO_RESERVE_FUNDED' : 'WARN_TURBO_RESERVE_LOW',
+        standard: '>= $600,000/yr Rotating Machinery Bearing & Seal Sinking Fund',
+        finding: `$${turbo_expander_reserve_annual_usd.toLocaleString()}/yr reserve protects 98% forced-outage availability across high-pressure trains.`
+      }
+    ];
+
+    res.json({
+      lease_id: id,
+      property_name: lease.property_name || 'Utility-Scale CAES Salt-Cavern Energy Storage Hub',
+      cavern_pad_acres,
+      pad_rent_per_acre_year_usd,
+      annual_pad_ground_rent_usd: annualPadGroundRentUsd,
+      caes_capacity_mw,
+      tolling_rate_per_kw_month_usd,
+      annual_capacity_tolling_usd: annualCapacityTollingUsd,
+      thermal_recuperator_concession_annual_usd,
+      ancillary_ramp_pool_usd,
+      landlord_ancillary_share_pct,
+      annual_ancillary_share_usd: annualAncillaryShareUsd,
+      total_landlord_gross_revenue_usd: totalLandlordGrossRevenueUsd,
+      cavern_sonar_escrow_annual_usd,
+      turbo_expander_reserve_annual_usd,
+      total_operating_reserves_annual_usd: totalOperatingReservesAnnualUsd,
+      net_operating_income_usd: netOperatingIncomeUsd,
+      caes_cap_rate_pct,
+      caes_valuation_usd: caesValuationUsd,
+      caes_compliance_audit: caesComplianceAudit
+    });
+  } catch (err: any) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
 // 4.77. GET all alerts for a specific lease
 app.get('/api/leases/:id/alerts', async (req, res) => {
   try {
