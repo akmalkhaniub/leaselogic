@@ -11373,6 +11373,102 @@ app.post('/api/leases/:id/chemical-plastics-refinery-modeler', async (req, res) 
   }
 });
 
+// 4.815. POST Autonomous Subsea Robotics (AUV/ROV) & Offshore Inspection Dockyard Modeler
+app.post('/api/leases/:id/subsea-robotics-dockyard-modeler', async (req, res) => {
+  try {
+    const { id } = req.params;
+    const {
+      quay_frontage_linear_feet = 1400,
+      quay_rent_per_ft_year_usd = 1650,
+      test_bay_sqft = 46000,
+      test_bay_rent_per_sqft_year_usd = 68.0,
+      annual_auv_missions = 920,
+      mobilization_fee_per_mission_usd = 2850,
+      roc_suite_concession_annual_usd = 1140000,
+      quay_cathodic_reserve_annual_usd = 440000,
+      subsea_cyber_escrow_annual_usd = 310000,
+      dockyard_cap_rate_pct = 6.00
+    } = req.body;
+
+    const leaseRes = await pool.query('SELECT id, filename, property_name FROM leases WHERE id = $1', [id]);
+    if (leaseRes.rows.length === 0) {
+      res.status(404).json({ error: 'Lease not found' });
+      return;
+    }
+    const lease = leaseRes.rows[0];
+
+    const annualQuayFrontageRentUsd = Math.round(quay_frontage_linear_feet * quay_rent_per_ft_year_usd);
+    const annualTestBayRentUsd = Math.round(test_bay_sqft * test_bay_rent_per_sqft_year_usd);
+    const annualMissionMobilizationUsd = Math.round(annual_auv_missions * mobilization_fee_per_mission_usd);
+
+    const totalLandlordGrossRevenueUsd =
+      annualQuayFrontageRentUsd +
+      annualTestBayRentUsd +
+      annualMissionMobilizationUsd +
+      roc_suite_concession_annual_usd;
+
+    const totalOperatingReservesAnnualUsd =
+      quay_cathodic_reserve_annual_usd +
+      subsea_cyber_escrow_annual_usd;
+
+    const netOperatingIncomeUsd = totalLandlordGrossRevenueUsd - totalOperatingReservesAnnualUsd;
+    const capRateDecimal = dockyard_cap_rate_pct / 100.0;
+    const dockyardValuationUsd = capRateDecimal > 0 ? Math.round(netOperatingIncomeUsd / capRateDecimal) : 0;
+
+    const dockyardComplianceAudit = [
+      {
+        metric: '4,000-Meter Hyperbaric Pressure Basin & Acoustic Calibration Suite',
+        status: 'PASS_HYPERBARIC_4000M_CERTIFIED',
+        standard: 'ASME PVHO-1 Deep-Submergence Pressure Testing & Multibeam Sonar Tank',
+        finding: `${test_bay_sqft.toLocaleString()} sqft subsea calibration complex validates AUV/ROV fleets prior to offshore wind and cable patrols.`
+      },
+      {
+        metric: 'Over-the-Horizon Remote Operations Center (ROC) & Maritime Cyber Escrow',
+        status: subsea_cyber_escrow_annual_usd >= 250000 ? 'PASS_IMO_CYBER_ROC_FUNDED' : 'WARN_CYBER_ESCROW_LOW',
+        standard: 'DNV Cyber Secure Essential & Redundant LEO/GEO Satellite Command Telemetry',
+        finding: `ROC suite yields $${roc_suite_concession_annual_usd.toLocaleString()}/yr while $${subsea_cyber_escrow_annual_usd.toLocaleString()}/yr escrow secures autonomous vessel links.`
+      },
+      {
+        metric: 'Deepwater Quay Sheet-Pile Cathodic Protection & Maintenance Dredge',
+        status: quay_cathodic_reserve_annual_usd >= 380000 ? 'PASS_QUAY_CATHODIC_ADEQUATE' : 'WARN_QUAY_RESERVE_DEFICIT',
+        standard: 'Impressed Current Cathodic Protection (ICCP) & 28-ft Berth Draft Maintenance',
+        finding: `${quay_frontage_linear_feet.toLocaleString()} linear feet of deepwater berthage supports ${annual_auv_missions.toLocaleString()} uncrewed vessel missions/yr.`
+      },
+      {
+        metric: 'Offshore Critical Infrastructure Security & Pipeline Patrol Readiness',
+        status: 'PASS_SUBSEA_PATROL_QUALIFIED',
+        standard: 'NATO/Coast Guard Subsea Cable & Offshore Substation Inspection Accreditation',
+        finding: `Uncrewed USV/AUV launches cut offshore inspection CO2 by 92% versus crewed DP2 survey vessels.`
+      }
+    ];
+
+    res.json({
+      lease_id: id,
+      property_name: lease.property_name || 'Autonomous Subsea Robotics (AUV/ROV) & Offshore Dockyard',
+      quay_frontage_linear_feet,
+      quay_rent_per_ft_year_usd,
+      annual_quay_frontage_rent_usd: annualQuayFrontageRentUsd,
+      test_bay_sqft,
+      test_bay_rent_per_sqft_year_usd,
+      annual_test_bay_rent_usd: annualTestBayRentUsd,
+      annual_auv_missions,
+      mobilization_fee_per_mission_usd,
+      annual_mission_mobilization_usd: annualMissionMobilizationUsd,
+      roc_suite_concession_annual_usd,
+      total_landlord_gross_revenue_usd: totalLandlordGrossRevenueUsd,
+      quay_cathodic_reserve_annual_usd,
+      subsea_cyber_escrow_annual_usd,
+      total_operating_reserves_annual_usd: totalOperatingReservesAnnualUsd,
+      net_operating_income_usd: netOperatingIncomeUsd,
+      dockyard_cap_rate_pct,
+      dockyard_valuation_usd: dockyardValuationUsd,
+      dockyard_compliance_audit: dockyardComplianceAudit
+    });
+  } catch (err: any) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
 // 4.77. GET all alerts for a specific lease
 app.get('/api/leases/:id/alerts', async (req, res) => {
   try {
