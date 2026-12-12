@@ -11277,6 +11277,102 @@ app.post('/api/leases/:id/iron-air-storage-modeler', async (req, res) => {
   }
 });
 
+// 4.814. POST Chemical Plastic Depolymerization & Circular Naphtha Recycling Refinery Modeler
+app.post('/api/leases/:id/chemical-plastics-refinery-modeler', async (req, res) => {
+  try {
+    const { id } = req.params;
+    const {
+      refinery_acres = 58,
+      site_rent_per_acre_year_usd = 31000,
+      annual_circular_output_mt = 180000,
+      output_royalty_per_mt_usd = 24.50,
+      sorting_hall_sqft = 95000,
+      sorting_rent_per_sqft_year_usd = 22.0,
+      rail_terminal_concession_annual_usd = 780000,
+      reactor_oxidizer_escrow_annual_usd = 520000,
+      bale_fire_leachate_reserve_annual_usd = 340000,
+      refinery_cap_rate_pct = 6.50
+    } = req.body;
+
+    const leaseRes = await pool.query('SELECT id, filename, property_name FROM leases WHERE id = $1', [id]);
+    if (leaseRes.rows.length === 0) {
+      res.status(404).json({ error: 'Lease not found' });
+      return;
+    }
+    const lease = leaseRes.rows[0];
+
+    const annualRefineryGroundRentUsd = Math.round(refinery_acres * site_rent_per_acre_year_usd);
+    const annualCircularOutputRoyaltyUsd = Math.round(annual_circular_output_mt * output_royalty_per_mt_usd);
+    const annualSortingHallRentUsd = Math.round(sorting_hall_sqft * sorting_rent_per_sqft_year_usd);
+
+    const totalLandlordGrossRevenueUsd =
+      annualRefineryGroundRentUsd +
+      annualCircularOutputRoyaltyUsd +
+      annualSortingHallRentUsd +
+      rail_terminal_concession_annual_usd;
+
+    const totalOperatingReservesAnnualUsd =
+      reactor_oxidizer_escrow_annual_usd +
+      bale_fire_leachate_reserve_annual_usd;
+
+    const netOperatingIncomeUsd = totalLandlordGrossRevenueUsd - totalOperatingReservesAnnualUsd;
+    const capRateDecimal = refinery_cap_rate_pct / 100.0;
+    const refineryValuationUsd = capRateDecimal > 0 ? Math.round(netOperatingIncomeUsd / capRateDecimal) : 0;
+
+    const refineryComplianceAudit = [
+      {
+        metric: 'ISCC PLUS Mass-Balance Circular Naphtha & Food-Contact rPET Certification',
+        status: annual_circular_output_mt >= 100000 ? 'PASS_ISCC_PLUS_CERTIFIED' : 'WARN_SUB_100K_SCALE',
+        standard: 'FDA Letter of No Objection (LNO) Virgin-Grade Monomer Purity Specification',
+        finding: `${annual_circular_output_mt.toLocaleString()} MT/yr circular naphtha & rPET yields $${annualCircularOutputRoyaltyUsd.toLocaleString()}/yr throughput royalties.`
+      },
+      {
+        metric: 'Catalytic Depolymerization Reactor & Thermal Oxidizer Emissions Escrow',
+        status: reactor_oxidizer_escrow_annual_usd >= 450000 ? 'PASS_THERMAL_OXIDIZER_FUNDED' : 'WARN_OXIDIZER_ESCROW_LOW',
+        standard: 'EPA MACT / Title V 99.9% VOC & Dioxin Destruction Efficiency Standard',
+        finding: `$${reactor_oxidizer_escrow_annual_usd.toLocaleString()}/yr escrow covers cyclical reactor decoking and regenerative thermal oxidizer (RTO) compliance.`
+      },
+      {
+        metric: 'Automated Optical-Sorting MRF & Bale Fire Suppression Reserve',
+        status: bale_fire_leachate_reserve_annual_usd >= 280000 ? 'PASS_NFPA_BALE_FIRE_ADEQUATE' : 'WARN_FIRE_RESERVE_DEFICIT',
+        standard: 'NFPA 13 ESFR Deluge Sprinklers, IR Thermal Cameras & Stormwater Leachate Capture',
+        finding: `${sorting_hall_sqft.toLocaleString()} sqft AI optical sorting wing removes PVC/contaminants prior to catalytic cracking.`
+      },
+      {
+        metric: 'Dedicated Chemical Tank-Car Rail Loadout & Mass-Balance Terminal',
+        status: 'PASS_RAIL_LOADOUT_MONETIZED',
+        standard: 'DOT-117 Pressurized Tank-Car Loading Rack with Vapor Recovery Arms',
+        finding: `Direct rail transload terminal contributes $${rail_terminal_concession_annual_usd.toLocaleString()}/yr stabilized logistics cashflow.`
+      }
+    ];
+
+    res.json({
+      lease_id: id,
+      property_name: lease.property_name || 'Chemical Plastic Depolymerization & Circular Naphtha Refinery',
+      refinery_acres,
+      site_rent_per_acre_year_usd,
+      annual_refinery_ground_rent_usd: annualRefineryGroundRentUsd,
+      annual_circular_output_mt,
+      output_royalty_per_mt_usd,
+      annual_circular_output_royalty_usd: annualCircularOutputRoyaltyUsd,
+      sorting_hall_sqft,
+      sorting_rent_per_sqft_year_usd,
+      annual_sorting_hall_rent_usd: annualSortingHallRentUsd,
+      rail_terminal_concession_annual_usd,
+      total_landlord_gross_revenue_usd: totalLandlordGrossRevenueUsd,
+      reactor_oxidizer_escrow_annual_usd,
+      bale_fire_leachate_reserve_annual_usd,
+      total_operating_reserves_annual_usd: totalOperatingReservesAnnualUsd,
+      net_operating_income_usd: netOperatingIncomeUsd,
+      refinery_cap_rate_pct,
+      refinery_valuation_usd: refineryValuationUsd,
+      refinery_compliance_audit: refineryComplianceAudit
+    });
+  } catch (err: any) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
 // 4.77. GET all alerts for a specific lease
 app.get('/api/leases/:id/alerts', async (req, res) => {
   try {
