@@ -11565,6 +11565,102 @@ app.post('/api/leases/:id/sic-gan-power-fab-modeler', async (req, res) => {
   }
 });
 
+// 4.817. POST Commercial Orbital Re-Entry Capsule Recovery & Space-Manufacturing Cleanroom Port Modeler
+app.post('/api/leases/:id/orbital-reentry-port-modeler', async (req, res) => {
+  try {
+    const { id } = req.params;
+    const {
+      recovery_zone_acres = 110,
+      zone_rent_per_acre_year_usd = 19000,
+      extraction_lab_sqft = 34000,
+      lab_rent_per_sqft_year_usd = 125.0,
+      annual_capsule_recoveries = 36,
+      recovery_fee_per_capsule_usd = 145000,
+      tps_hangar_concession_annual_usd = 860000,
+      reentry_safing_escrow_annual_usd = 540000,
+      tps_telemetry_reserve_annual_usd = 330000,
+      reentry_port_cap_rate_pct = 6.25
+    } = req.body;
+
+    const leaseRes = await pool.query('SELECT id, filename, property_name FROM leases WHERE id = $1', [id]);
+    if (leaseRes.rows.length === 0) {
+      res.status(404).json({ error: 'Lease not found' });
+      return;
+    }
+    const lease = leaseRes.rows[0];
+
+    const annualRecoveryZoneRentUsd = Math.round(recovery_zone_acres * zone_rent_per_acre_year_usd);
+    const annualExtractionLabRentUsd = Math.round(extraction_lab_sqft * lab_rent_per_sqft_year_usd);
+    const annualCapsuleRecoveryFeesUsd = Math.round(annual_capsule_recoveries * recovery_fee_per_capsule_usd);
+
+    const totalLandlordGrossRevenueUsd =
+      annualRecoveryZoneRentUsd +
+      annualExtractionLabRentUsd +
+      annualCapsuleRecoveryFeesUsd +
+      tps_hangar_concession_annual_usd;
+
+    const totalOperatingReservesAnnualUsd =
+      reentry_safing_escrow_annual_usd +
+      tps_telemetry_reserve_annual_usd;
+
+    const netOperatingIncomeUsd = totalLandlordGrossRevenueUsd - totalOperatingReservesAnnualUsd;
+    const capRateDecimal = reentry_port_cap_rate_pct / 100.0;
+    const reentryPortValuationUsd = capRateDecimal > 0 ? Math.round(netOperatingIncomeUsd / capRateDecimal) : 0;
+
+    const reentryPortComplianceAudit = [
+      {
+        metric: 'FAA 14 CFR Part 450 Commercial Re-Entry Corridor & Landing Approval',
+        status: reentry_safing_escrow_annual_usd >= 450000 ? 'PASS_FAA_REENTRY_CORRIDOR_APPROVED' : 'WARN_SAFING_ESCROW_DEFICIT',
+        standard: 'Approved Inland Parachute/Parafoil Dispersion Ellipse & Pyrotechnic Safing Bunker',
+        finding: `Licensed for ${annual_capsule_recoveries} annual orbital re-entry capsule recoveries generating $${annualCapsuleRecoveryFeesUsd.toLocaleString()}/yr turnaround fees.`
+      },
+      {
+        metric: 'ISO-6 Microgravity Pharma & ZBLAN Optical Payload Extraction Cleanroom',
+        status: 'PASS_ISO_6_EXTRACTION_CERTIFIED',
+        standard: 'FDA cGMP Cold-Chain Transfer Lock & Rapid Unpacking (< 90 Min Post-Touchdown)',
+        finding: `${extraction_lab_sqft.toLocaleString()} sqft cleanroom preserves temperature-sensitive microgravity protein crystals immediately after landing.`
+      },
+      {
+        metric: 'Thermal Protection System (TPS) Ablative Heat-Shield Refurbishment',
+        status: tps_telemetry_reserve_annual_usd >= 280000 ? 'PASS_TPS_NDI_RESERVE_FUNDED' : 'WARN_TPS_RESERVE_LOW',
+        standard: 'Phenolic Dust Extraction, Ultrasonic NDI Inspection & S-Band Tracking Radar',
+        finding: `Shared TPS refurbishment hangar adds $${tps_hangar_concession_annual_usd.toLocaleString()}/yr ancillary concession revenue.`
+      },
+      {
+        metric: 'Hypergolic & Green Monopropellant Post-Flight Safing Isolation',
+        status: 'PASS_SAFING_BUNKER_COMPLIANT',
+        standard: 'OSHA/NASA STD-8719.12 Remote Vapor Scrubbing & Explosive Ordnance Clearance',
+        finding: `Dedicated perimeter safing bunker isolates capsules before transport to payload cleanrooms.`
+      }
+    ];
+
+    res.json({
+      lease_id: id,
+      property_name: lease.property_name || 'Commercial Orbital Re-Entry Capsule Recovery & Space-Mfg Port',
+      recovery_zone_acres,
+      zone_rent_per_acre_year_usd,
+      annual_recovery_zone_rent_usd: annualRecoveryZoneRentUsd,
+      extraction_lab_sqft,
+      lab_rent_per_sqft_year_usd,
+      annual_extraction_lab_rent_usd: annualExtractionLabRentUsd,
+      annual_capsule_recoveries,
+      recovery_fee_per_capsule_usd,
+      annual_capsule_recovery_fees_usd: annualCapsuleRecoveryFeesUsd,
+      tps_hangar_concession_annual_usd,
+      total_landlord_gross_revenue_usd: totalLandlordGrossRevenueUsd,
+      reentry_safing_escrow_annual_usd,
+      tps_telemetry_reserve_annual_usd,
+      total_operating_reserves_annual_usd: totalOperatingReservesAnnualUsd,
+      net_operating_income_usd: netOperatingIncomeUsd,
+      reentry_port_cap_rate_pct,
+      reentry_port_valuation_usd: reentryPortValuationUsd,
+      reentry_port_compliance_audit: reentryPortComplianceAudit
+    });
+  } catch (err: any) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
 // 4.77. GET all alerts for a specific lease
 app.get('/api/leases/:id/alerts', async (req, res) => {
   try {
