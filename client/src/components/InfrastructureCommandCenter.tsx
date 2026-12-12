@@ -80,6 +80,7 @@ export const MODULE_REGISTRY: ModuleRegistryItem[] = [
   { id: 'thermal_brick_steam', label: '🌡️ Thermal Brick & Steam', category: 'Energy & Cleantech', keywords: 'tes carnot refractory brick process steam curtailment 48e' },
   { id: 'biochar_cdr_hub', label: '🌿 Biochar CDR Pyrolysis', category: 'Energy & Cleantech', keywords: 'biochar carbon removal corc puro isometric pyrolysis syngas' },
   { id: 'caes_salt_cavern', label: '⚡ CAES Salt-Cavern LDES', category: 'Energy & Cleantech', keywords: 'compressed air energy storage salt cavern adiabatic ldes api 1170' },
+  { id: 'iron_air_storage', label: '⚡ Iron-Air 100-Hr LDES', category: 'Energy & Cleantech', keywords: 'iron air 100 hour multi day ldes coal substation ferc electrolyte' },
 
   // Deep-Tech & Bio
   { id: 'datacenter_pue', label: '🛰️ Data Center PUE', category: 'Deep-Tech & Bio', keywords: 'colocation mw ups cooling' },
@@ -97,6 +98,8 @@ export const MODULE_REGISTRY: ModuleRegistryItem[] = [
   { id: 'humanoid_robotics_gigafactory', label: '🤖 Humanoid Robotics Fab', category: 'Deep-Tech & Bio', keywords: 'humanoid robotics gigafactory teleop actuator iso 10218 nfpa 855' },
   { id: 'ai_cloud_lab_foundry', label: '🔬 AI Cloud Lab Foundry', category: 'Deep-Tech & Bio', keywords: 'drug discovery autonomous robotics wet lab hts assay nmr bsl2' },
   { id: 'cell_therapy_cryohub', label: '🧬 Cell-Therapy CryoHub', category: 'Deep-Tech & Bio', keywords: 'mrna lnp car-t autologous ln2 cryo iso-5 fda 1271 coi' },
+  { id: 'sic_gan_power_fab', label: '⚡ SiC & GaN Power Fab', category: 'Deep-Tech & Bio', keywords: 'silicon carbide gallium nitride epitaxy 200mm boule nfpa 318 chips 48d' },
+  { id: 'orbital_reentry_port', label: '🛰️ Orbital Re-Entry Port', category: 'Deep-Tech & Bio', keywords: 'capsule recovery space manufacturing faa 450 tps microgravity pharma' },
 
   // Mobility & Subsea
   { id: 'industrial_logistics', label: '📦 Industrial Logistics', category: 'Mobility & Subsea', keywords: 'warehouse dock clear height' },
@@ -114,6 +117,7 @@ export const MODULE_REGISTRY: ModuleRegistryItem[] = [
   { id: 'orbital_qkd_gateway', label: '🛰️ Orbital Laser & QKD Hub', category: 'Mobility & Subsea', keywords: 'leo optical laser relay quantum key distribution qkd etsi adaptive optics' },
   { id: 'electric_aviation_hub', label: '✈️ Electric eSTOL Hub', category: 'Mobility & Subsea', keywords: 'regional electric aircraft estol mcs apron faa 139 arff' },
   { id: 'bvlos_drone_nest', label: '🛰️ BVLOS Drone Nest Grid', category: 'Mobility & Subsea', keywords: 'drone delivery bvlos faa 108 135 diab radar utm rooftop' },
+  { id: 'subsea_robotics_dockyard', label: '🌊 Subsea Robotics Dockyard', category: 'Mobility & Subsea', keywords: 'auv rov usv hyperbaric roc offshore inspection dockyard quay' },
 
   // Real Assets & Ops
   { id: 'spatial', label: '📍 Spatial', category: 'Real Assets & Ops', keywords: 'floorplan map occupancy' },
@@ -135,7 +139,8 @@ export const MODULE_REGISTRY: ModuleRegistryItem[] = [
   { id: 'rare_earth_refining', label: '⛏️ Rare-Earth Magnet Campus', category: 'Real Assets & Ops', keywords: 'ree ndpr ndfeb magnet 45x norm tailings solvent extraction' },
   { id: 'aquifer_water_bank', label: '💧 Aquifer Water Bank (ASR)', category: 'Real Assets & Ops', keywords: 'asr aquifer storage recovery recycled water uic class v pfas drought' },
   { id: 'green_cement_kiln', label: '🧱 Green Cement & LC3 Kiln', category: 'Real Assets & Ops', keywords: 'electrochemical cement lc3 astm c1157 45q mineralization neshap' },
-  { id: 'ras_aquaculture_campus', label: '🐟 Land-Based RAS Campus', category: 'Real Assets & Ops', keywords: 'recirculating aquaculture salmon mbbr biofilter npdes haccp' }
+  { id: 'ras_aquaculture_campus', label: '🐟 Land-Based RAS Campus', category: 'Real Assets & Ops', keywords: 'recirculating aquaculture salmon mbbr biofilter npdes haccp' },
+  { id: 'chemical_plastics_refinery', label: '♻️ Circular Plastics Refinery', category: 'Real Assets & Ops', keywords: 'depolymerization circular naphtha rpet iscc plus mrf rto recycling' }
 ];
 
 export const MODULE_CATEGORIES: ModuleCategory[] = [
