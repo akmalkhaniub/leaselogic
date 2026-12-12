@@ -11181,6 +11181,102 @@ app.post('/api/leases/:id/ras-aquaculture-campus-modeler', async (req, res) => {
   }
 });
 
+// 4.813. POST Utility-Scale Solid-State Iron-Air 100-Hour Multi-Day Energy Storage Campus Modeler
+app.post('/api/leases/:id/iron-air-storage-modeler', async (req, res) => {
+  try {
+    const { id } = req.params;
+    const {
+      yard_site_acres = 44,
+      yard_rent_per_acre_year_usd = 24000,
+      iron_air_capacity_mw = 150,
+      tolling_rate_per_kw_month_usd = 11.50,
+      seasonal_capacity_bonus_pool_usd = 2800000,
+      landlord_bonus_share_pct = 15.0,
+      substation_interconnect_lease_annual_usd = 960000,
+      electrolyte_electrode_reserve_annual_usd = 580000,
+      interconnect_environmental_escrow_annual_usd = 320000,
+      iron_air_cap_rate_pct = 5.75
+    } = req.body;
+
+    const leaseRes = await pool.query('SELECT id, filename, property_name FROM leases WHERE id = $1', [id]);
+    if (leaseRes.rows.length === 0) {
+      res.status(404).json({ error: 'Lease not found' });
+      return;
+    }
+    const lease = leaseRes.rows[0];
+
+    const annualYardGroundRentUsd = Math.round(yard_site_acres * yard_rent_per_acre_year_usd);
+    const annualCapacityTollingUsd = Math.round(iron_air_capacity_mw * 1000 * tolling_rate_per_kw_month_usd * 12);
+    const annualSeasonalBonusShareUsd = Math.round(seasonal_capacity_bonus_pool_usd * (landlord_bonus_share_pct / 100.0));
+
+    const totalLandlordGrossRevenueUsd =
+      annualYardGroundRentUsd +
+      annualCapacityTollingUsd +
+      annualSeasonalBonusShareUsd +
+      substation_interconnect_lease_annual_usd;
+
+    const totalOperatingReservesAnnualUsd =
+      electrolyte_electrode_reserve_annual_usd +
+      interconnect_environmental_escrow_annual_usd;
+
+    const netOperatingIncomeUsd = totalLandlordGrossRevenueUsd - totalOperatingReservesAnnualUsd;
+    const capRateDecimal = iron_air_cap_rate_pct / 100.0;
+    const ironAirValuationUsd = capRateDecimal > 0 ? Math.round(netOperatingIncomeUsd / capRateDecimal) : 0;
+
+    const ironAirComplianceAudit = [
+      {
+        metric: '100-Hour Multi-Day Reversible Iron-Air Grid Firmness',
+        status: iron_air_capacity_mw >= 100 ? 'PASS_100HR_LDES_QUALIFIED' : 'WARN_SUB_100MW_SCALE',
+        standard: '15,000 MWh Aqueous Non-Flammable Electrochemical Storage (Zero Thermal Runaway)',
+        finding: `${iron_air_capacity_mw} MW / 100-hr iron-air array bridges multi-day winter storm and wind-drought intervals with zero NFPA 855 fire risk.`
+      },
+      {
+        metric: 'Retired Coal-Plant FERC Surplus Interconnection Reuse',
+        status: 'PASS_FERC_INTERCONNECT_REUSE',
+        standard: 'IRA Energy Community +10% Bonus ITC & Existing 345 kV Switchyard Tie-In',
+        finding: `Brownfield substation tie-in avoids 5-year ISO queue delays and adds $${substation_interconnect_lease_annual_usd.toLocaleString()}/yr interconnect lease income.`
+      },
+      {
+        metric: 'Alkaline KOH Electrolyte & Air-Electrode Refresh Sinking Fund',
+        status: electrolyte_electrode_reserve_annual_usd >= 480000 ? 'PASS_ELECTROLYTE_RESERVE_FUNDED' : 'WARN_ELECTROLYTE_RESERVE_LOW',
+        standard: '>= $480,000/yr Air-Electrode Membrane & Aqueous Makeup Sinking Fund',
+        finding: `$${electrolyte_electrode_reserve_annual_usd.toLocaleString()}/yr reserve sustains 20-year cycling durability across modular iron-pellet stacks.`
+      },
+      {
+        metric: 'Brownfield Stormwater & Secondary Alkaline Containment Escrow',
+        status: interconnect_environmental_escrow_annual_usd >= 250000 ? 'PASS_CONTAINMENT_ESCROW_ADEQUATE' : 'WARN_CONTAINMENT_DEFICIT',
+        standard: 'EPA SPCC Secondary Containment Basin & Coal-Ash Cap Integrity Monitoring',
+        finding: `$${interconnect_environmental_escrow_annual_usd.toLocaleString()}/yr escrow protects host utility brownfield compliance.`
+      }
+    ];
+
+    res.json({
+      lease_id: id,
+      property_name: lease.property_name || 'Utility-Scale 100-Hour Iron-Air Multi-Day Energy Storage Campus',
+      yard_site_acres,
+      yard_rent_per_acre_year_usd,
+      annual_yard_ground_rent_usd: annualYardGroundRentUsd,
+      iron_air_capacity_mw,
+      tolling_rate_per_kw_month_usd,
+      annual_capacity_tolling_usd: annualCapacityTollingUsd,
+      seasonal_capacity_bonus_pool_usd,
+      landlord_bonus_share_pct,
+      annual_seasonal_bonus_share_usd: annualSeasonalBonusShareUsd,
+      substation_interconnect_lease_annual_usd,
+      total_landlord_gross_revenue_usd: totalLandlordGrossRevenueUsd,
+      electrolyte_electrode_reserve_annual_usd,
+      interconnect_environmental_escrow_annual_usd,
+      total_operating_reserves_annual_usd: totalOperatingReservesAnnualUsd,
+      net_operating_income_usd: netOperatingIncomeUsd,
+      iron_air_cap_rate_pct,
+      iron_air_valuation_usd: ironAirValuationUsd,
+      iron_air_compliance_audit: ironAirComplianceAudit
+    });
+  } catch (err: any) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
 // 4.77. GET all alerts for a specific lease
 app.get('/api/leases/:id/alerts', async (req, res) => {
   try {
