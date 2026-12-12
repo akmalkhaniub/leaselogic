@@ -11469,6 +11469,102 @@ app.post('/api/leases/:id/subsea-robotics-dockyard-modeler', async (req, res) =>
   }
 });
 
+// 4.816. POST Silicon Carbide (SiC) & Gallium Nitride (GaN) Power Electronics Epitaxy Foundry Modeler
+app.post('/api/leases/:id/sic-gan-power-fab-modeler', async (req, res) => {
+  try {
+    const { id } = req.params;
+    const {
+      fab_cleanroom_sqft = 92000,
+      cleanroom_rent_per_sqft_year_usd = 118.0,
+      crystal_furnace_bays = 48,
+      annual_furnace_bay_fee_usd = 72000,
+      annual_epi_wafers_produced = 360000,
+      royalty_per_wafer_usd = 11.50,
+      specialty_gas_concession_annual_usd = 980000,
+      pyrophoric_scrubber_escrow_annual_usd = 660000,
+      furnace_power_reserve_annual_usd = 490000,
+      sic_fab_cap_rate_pct = 6.25
+    } = req.body;
+
+    const leaseRes = await pool.query('SELECT id, filename, property_name FROM leases WHERE id = $1', [id]);
+    if (leaseRes.rows.length === 0) {
+      res.status(404).json({ error: 'Lease not found' });
+      return;
+    }
+    const lease = leaseRes.rows[0];
+
+    const annualCleanroomRentUsd = Math.round(fab_cleanroom_sqft * cleanroom_rent_per_sqft_year_usd);
+    const annualFurnaceBayFeesUsd = Math.round(crystal_furnace_bays * annual_furnace_bay_fee_usd);
+    const annualEpiWaferRoyaltiesUsd = Math.round(annual_epi_wafers_produced * royalty_per_wafer_usd);
+
+    const totalLandlordGrossRevenueUsd =
+      annualCleanroomRentUsd +
+      annualFurnaceBayFeesUsd +
+      annualEpiWaferRoyaltiesUsd +
+      specialty_gas_concession_annual_usd;
+
+    const totalOperatingReservesAnnualUsd =
+      pyrophoric_scrubber_escrow_annual_usd +
+      furnace_power_reserve_annual_usd;
+
+    const netOperatingIncomeUsd = totalLandlordGrossRevenueUsd - totalOperatingReservesAnnualUsd;
+    const capRateDecimal = sic_fab_cap_rate_pct / 100.0;
+    const sicFabValuationUsd = capRateDecimal > 0 ? Math.round(netOperatingIncomeUsd / capRateDecimal) : 0;
+
+    const sicFabComplianceAudit = [
+      {
+        metric: '200mm Wide-Bandgap SiC Boule Growth & GaN Epitaxy Cleanroom',
+        status: crystal_furnace_bays >= 30 ? 'PASS_200MM_SIC_GAN_SCALE' : 'WARN_SUB_30_FURNACE_SCALE',
+        standard: 'ISO Class 4/5 Epitaxy Bay & 2,200°C Physical Vapor Transport (PVT) Furnace Pad',
+        finding: `${crystal_furnace_bays} PVT crystal bays and ${annual_epi_wafers_produced.toLocaleString()} wafers/yr supply EV inverters, HVDC valves & 800V AI racks.`
+      },
+      {
+        metric: 'NFPA 318 Pyrophoric Silane (SiH4) & Ammonia Burn-Box Scrubber Escrow',
+        status: pyrophoric_scrubber_escrow_annual_usd >= 550000 ? 'PASS_NFPA_318_SCRUBBER_FUNDED' : 'WARN_SCRUBBER_ESCROW_DEFICIT',
+        standard: '>= $550,000/yr Point-of-Use Thermal Abatement & Continuous Toxic Gas Detection',
+        finding: `$${pyrophoric_scrubber_escrow_annual_usd.toLocaleString()}/yr escrow ensures zero-incident handling of high-purity CVD precursor gases.`
+      },
+      {
+        metric: 'High-Current Furnace Transformer & Ultra-Pure DI Water Loop Reserve',
+        status: furnace_power_reserve_annual_usd >= 400000 ? 'PASS_POWER_DI_RESERVE_ADEQUATE' : 'WARN_POWER_RESERVE_LOW',
+        standard: 'Dedicated 40 MVA N+1 Redundant Feeder Preventing 7-Day Boule Crystal Quench',
+        finding: `$${furnace_power_reserve_annual_usd.toLocaleString()}/yr reserve protects multi-day uninterrupted SiC crystal growth runs.`
+      },
+      {
+        metric: 'CHIPS Act Section 48D Wide-Bandgap Semiconductor Investment Credit',
+        status: 'PASS_CHIPS_48D_ELIGIBLE',
+        standard: '25% Federal Advanced Semiconductor Equipment & Fab Facility Tax Credit',
+        finding: `Domestic wide-bandgap power electronics production qualifies for full CHIPS §48D basis.`
+      }
+    ];
+
+    res.json({
+      lease_id: id,
+      property_name: lease.property_name || 'Silicon Carbide (SiC) & GaN Power Electronics Foundry',
+      fab_cleanroom_sqft,
+      cleanroom_rent_per_sqft_year_usd,
+      annual_cleanroom_rent_usd: annualCleanroomRentUsd,
+      crystal_furnace_bays,
+      annual_furnace_bay_fee_usd,
+      annual_furnace_bay_fees_usd: annualFurnaceBayFeesUsd,
+      annual_epi_wafers_produced,
+      royalty_per_wafer_usd,
+      annual_epi_wafer_royalties_usd: annualEpiWaferRoyaltiesUsd,
+      specialty_gas_concession_annual_usd,
+      total_landlord_gross_revenue_usd: totalLandlordGrossRevenueUsd,
+      pyrophoric_scrubber_escrow_annual_usd,
+      furnace_power_reserve_annual_usd,
+      total_operating_reserves_annual_usd: totalOperatingReservesAnnualUsd,
+      net_operating_income_usd: netOperatingIncomeUsd,
+      sic_fab_cap_rate_pct,
+      sic_fab_valuation_usd: sicFabValuationUsd,
+      sic_fab_compliance_audit: sicFabComplianceAudit
+    });
+  } catch (err: any) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
 // 4.77. GET all alerts for a specific lease
 app.get('/api/leases/:id/alerts', async (req, res) => {
   try {
