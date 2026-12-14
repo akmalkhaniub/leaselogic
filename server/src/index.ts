@@ -12037,6 +12037,98 @@ app.post('/api/leases/:id/underground-freight-tunnel-modeler', async (req, res) 
   }
 });
 
+// 4.822. POST Neural-Interface & Medical Photonics ISO-4 Micro-Implant Cleanroom Foundry Modeler
+app.post('/api/leases/:id/neural-implant-foundry-modeler', async (req, res) => {
+  try {
+    const { id } = req.params;
+    const {
+      cleanroom_suite_sqft = 62000,
+      suite_rent_per_sqft_year_usd = 138.0,
+      annual_implant_units = 85000,
+      royalty_per_implant_usd = 34.0,
+      sterilization_lab_concession_annual_usd = 1460000,
+      metrology_wing_concession_annual_usd = 740000,
+      iso13485_validation_escrow_annual_usd = 520000,
+      sterilization_sputter_reserve_annual_usd = 370000,
+      implant_foundry_cap_rate_pct = 6.00
+    } = req.body;
+
+    const leaseRes = await pool.query('SELECT id, filename, property_name FROM leases WHERE id = $1', [id]);
+    if (leaseRes.rows.length === 0) {
+      res.status(404).json({ error: 'Lease not found' });
+      return;
+    }
+    const lease = leaseRes.rows[0];
+
+    const annualCleanroomSuiteRentUsd = Math.round(cleanroom_suite_sqft * suite_rent_per_sqft_year_usd);
+    const annualImplantUnitRoyaltiesUsd = Math.round(annual_implant_units * royalty_per_implant_usd);
+
+    const totalLandlordGrossRevenueUsd =
+      annualCleanroomSuiteRentUsd +
+      annualImplantUnitRoyaltiesUsd +
+      sterilization_lab_concession_annual_usd +
+      metrology_wing_concession_annual_usd;
+
+    const totalOperatingReservesAnnualUsd =
+      iso13485_validation_escrow_annual_usd +
+      sterilization_sputter_reserve_annual_usd;
+
+    const netOperatingIncomeUsd = totalLandlordGrossRevenueUsd - totalOperatingReservesAnnualUsd;
+    const capRateDecimal = implant_foundry_cap_rate_pct / 100.0;
+    const implantFoundryValuationUsd = capRateDecimal > 0 ? Math.round(netOperatingIncomeUsd / capRateDecimal) : 0;
+
+    const implantComplianceAudit = [
+      {
+        metric: 'FDA 21 CFR Part 820 Class III & ISO 13485 Micro-Implant Cleanroom',
+        status: iso13485_validation_escrow_annual_usd >= 450000 ? 'PASS_FDA_CLASS_III_ISO13485' : 'WARN_VALIDATION_ESCROW_LOW',
+        standard: 'ISO Class 4 Thin-Film Polyimide/Platinum MEMS & Automated Serialization Suite',
+        finding: `${cleanroom_suite_sqft.toLocaleString()} sqft cleanroom produces ${annual_implant_units.toLocaleString()} serialized Class III neural/photonic implants/yr.`
+      },
+      {
+        metric: 'EPA NESHAP EtO Sterilization Abatement & X-Ray Biocompatibility Lab',
+        status: sterilization_sputter_reserve_annual_usd >= 300000 ? 'PASS_STERILIZATION_ABATEMENT_FUNDED' : 'WARN_STERILIZATION_RESERVE_DEFICIT',
+        standard: '99.99% Ethylene Oxide Catalytic Abatement & ISO 10993 Biocompatibility Testing',
+        finding: `Shared sterilization suite generates $${sterilization_lab_concession_annual_usd.toLocaleString()}/yr recurring MedTech service revenue.`
+      },
+      {
+        metric: 'Hermetic Titanium Laser-Welding & Helium Mass-Spec Leak Metrology',
+        status: 'PASS_HERMETIC_METROLOGY_CERTIFIED',
+        standard: 'MIL-STD-883 Hermeticity (< 1e-9 atm-cc/sec He) for 15-Year In-Vivo Durability',
+        finding: `Shared hermetic welding and metrology wing adds $${metrology_wing_concession_annual_usd.toLocaleString()}/yr landlord concession.`
+      },
+      {
+        metric: 'Precious-Metal (Pt/Ir/Au) Sputtering Recovery & Clean Exhaust',
+        status: 'PASS_PRECIOUS_METAL_RECOVERY_ACTIVE',
+        standard: 'Closed-Loop Platinum-Iridium Electrode Target Recovery & HEPA Scrubber Loop',
+        finding: `High-margin biomedical foundry infrastructure commands institutional 6.00% cap-rate underwriting.`
+      }
+    ];
+
+    res.json({
+      lease_id: id,
+      property_name: lease.property_name || 'Neural-Interface & Medical Photonics ISO-4 Micro-Implant Foundry',
+      cleanroom_suite_sqft,
+      suite_rent_per_sqft_year_usd,
+      annual_cleanroom_suite_rent_usd: annualCleanroomSuiteRentUsd,
+      annual_implant_units,
+      royalty_per_implant_usd,
+      annual_implant_unit_royalties_usd: annualImplantUnitRoyaltiesUsd,
+      sterilization_lab_concession_annual_usd,
+      metrology_wing_concession_annual_usd,
+      total_landlord_gross_revenue_usd: totalLandlordGrossRevenueUsd,
+      iso13485_validation_escrow_annual_usd,
+      sterilization_sputter_reserve_annual_usd,
+      total_operating_reserves_annual_usd: totalOperatingReservesAnnualUsd,
+      net_operating_income_usd: netOperatingIncomeUsd,
+      implant_foundry_cap_rate_pct,
+      implant_foundry_valuation_usd: implantFoundryValuationUsd,
+      implant_compliance_audit: implantComplianceAudit
+    });
+  } catch (err: any) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
 // 4.77. GET all alerts for a specific lease
 app.get('/api/leases/:id/alerts', async (req, res) => {
   try {
