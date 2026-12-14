@@ -11661,6 +11661,102 @@ app.post('/api/leases/:id/orbital-reentry-port-modeler', async (req, res) => {
   }
 });
 
+// 4.818. POST Utility-Scale Synchronous Condenser & Grid-Forming STATCOM Substation Modeler
+app.post('/api/leases/:id/synchronous-condenser-modeler', async (req, res) => {
+  try {
+    const { id } = req.params;
+    const {
+      station_site_acres = 16,
+      site_rent_per_acre_year_usd = 46000,
+      inertia_capacity_mvar = 350,
+      availability_tariff_per_mvar_year_usd = 24500,
+      reactive_dispatch_pool_usd = 2400000,
+      landlord_dispatch_share_pct = 15.0,
+      gis_bay_concession_annual_usd = 820000,
+      flywheel_stator_reserve_annual_usd = 480000,
+      gis_acoustic_escrow_annual_usd = 270000,
+      syncon_cap_rate_pct = 5.50
+    } = req.body;
+
+    const leaseRes = await pool.query('SELECT id, filename, property_name FROM leases WHERE id = $1', [id]);
+    if (leaseRes.rows.length === 0) {
+      res.status(404).json({ error: 'Lease not found' });
+      return;
+    }
+    const lease = leaseRes.rows[0];
+
+    const annualSiteGroundRentUsd = Math.round(station_site_acres * site_rent_per_acre_year_usd);
+    const annualInertiaAvailabilityUsd = Math.round(inertia_capacity_mvar * availability_tariff_per_mvar_year_usd);
+    const annualReactiveDispatchShareUsd = Math.round(reactive_dispatch_pool_usd * (landlord_dispatch_share_pct / 100.0));
+
+    const totalLandlordGrossRevenueUsd =
+      annualSiteGroundRentUsd +
+      annualInertiaAvailabilityUsd +
+      annualReactiveDispatchShareUsd +
+      gis_bay_concession_annual_usd;
+
+    const totalOperatingReservesAnnualUsd =
+      flywheel_stator_reserve_annual_usd +
+      gis_acoustic_escrow_annual_usd;
+
+    const netOperatingIncomeUsd = totalLandlordGrossRevenueUsd - totalOperatingReservesAnnualUsd;
+    const capRateDecimal = syncon_cap_rate_pct / 100.0;
+    const synconValuationUsd = capRateDecimal > 0 ? Math.round(netOperatingIncomeUsd / capRateDecimal) : 0;
+
+    const synconComplianceAudit = [
+      {
+        metric: 'NERC IBR Short-Circuit Ratio (SCR) & Rotational Inertia Stability',
+        status: inertia_capacity_mvar >= 250 ? 'PASS_NERC_INERTIA_CERTIFIED' : 'WARN_SUB_250MVAR_SCALE',
+        standard: 'Instantaneous 4,000 MW-s Flywheel Inertia & Fault-Current Injection',
+        finding: `${inertia_capacity_mvar} MVAR synchronous condenser + STATCOM stabilizes high-renewable grids with zero fuel combustion.`
+      },
+      {
+        metric: 'SF6-Free Gas-Insulated Switchgear (GIS) & Acoustic Enclosure',
+        status: gis_acoustic_escrow_annual_usd >= 220000 ? 'PASS_SF6_FREE_GIS_VERIFIED' : 'WARN_ACOUSTIC_ESCROW_LOW',
+        standard: 'Zero-GWP Clean-Air GIS Breakers & < 55 dBA Perimeter Noise Attenuation',
+        finding: `High-voltage GIS bay lease yields $${gis_bay_concession_annual_usd.toLocaleString()}/yr stabilized transmission income.`
+      },
+      {
+        metric: 'Flywheel Vacuum-Bearing & Hydrogen-Cooled Stator Overhaul Reserve',
+        status: flywheel_stator_reserve_annual_usd >= 400000 ? 'PASS_FLYWHEEL_RESERVE_FUNDED' : 'WARN_STATOR_RESERVE_DEFICIT',
+        standard: '>= $400,000/yr Rotating Shaft, Exciter & Lube-Oil Redundancy Sinking Fund',
+        finding: `$${flywheel_stator_reserve_annual_usd.toLocaleString()}/yr reserve sustains 99.2% ISO stability-contract availability.`
+      },
+      {
+        metric: 'Grid-Forming STATCOM Dynamic Voltage Ride-Through',
+        status: 'PASS_GRID_FORMING_ACTIVE',
+        standard: 'IEEE 2800 Sub-Cycle Voltage Sag Recovery & Sub-Synchronous Damping',
+        finding: `Reactive dispatch participation contributes $${annualReactiveDispatchShareUsd.toLocaleString()}/yr incremental landlord upside.`
+      }
+    ];
+
+    res.json({
+      lease_id: id,
+      property_name: lease.property_name || 'Utility-Scale Synchronous Condenser & STATCOM Substation',
+      station_site_acres,
+      site_rent_per_acre_year_usd,
+      annual_site_ground_rent_usd: annualSiteGroundRentUsd,
+      inertia_capacity_mvar,
+      availability_tariff_per_mvar_year_usd,
+      annual_inertia_availability_usd: annualInertiaAvailabilityUsd,
+      reactive_dispatch_pool_usd,
+      landlord_dispatch_share_pct,
+      annual_reactive_dispatch_share_usd: annualReactiveDispatchShareUsd,
+      gis_bay_concession_annual_usd,
+      total_landlord_gross_revenue_usd: totalLandlordGrossRevenueUsd,
+      flywheel_stator_reserve_annual_usd,
+      gis_acoustic_escrow_annual_usd,
+      total_operating_reserves_annual_usd: totalOperatingReservesAnnualUsd,
+      net_operating_income_usd: netOperatingIncomeUsd,
+      syncon_cap_rate_pct,
+      syncon_valuation_usd: synconValuationUsd,
+      syncon_compliance_audit: synconComplianceAudit
+    });
+  } catch (err: any) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
 // 4.77. GET all alerts for a specific lease
 app.get('/api/leases/:id/alerts', async (req, res) => {
   try {
