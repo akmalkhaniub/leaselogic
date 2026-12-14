@@ -81,6 +81,8 @@ export const MODULE_REGISTRY: ModuleRegistryItem[] = [
   { id: 'biochar_cdr_hub', label: '🌿 Biochar CDR Pyrolysis', category: 'Energy & Cleantech', keywords: 'biochar carbon removal corc puro isometric pyrolysis syngas' },
   { id: 'caes_salt_cavern', label: '⚡ CAES Salt-Cavern LDES', category: 'Energy & Cleantech', keywords: 'compressed air energy storage salt cavern adiabatic ldes api 1170' },
   { id: 'iron_air_storage', label: '⚡ Iron-Air 100-Hr LDES', category: 'Energy & Cleantech', keywords: 'iron air 100 hour multi day ldes coal substation ferc electrolyte' },
+  { id: 'synchronous_condenser', label: '⚡ Synchronous Condenser', category: 'Energy & Cleantech', keywords: 'syncon statcom flywheel inertia nerc ibr gis short circuit' },
+  { id: 'direct_ocean_capture', label: '🌿 Direct Ocean Capture', category: 'Energy & Cleantech', keywords: 'doc marine cdr alkalinity electrodialysis seawater co2 noaa' },
 
   // Deep-Tech & Bio
   { id: 'datacenter_pue', label: '🛰️ Data Center PUE', category: 'Deep-Tech & Bio', keywords: 'colocation mw ups cooling' },
@@ -100,6 +102,7 @@ export const MODULE_REGISTRY: ModuleRegistryItem[] = [
   { id: 'cell_therapy_cryohub', label: '🧬 Cell-Therapy CryoHub', category: 'Deep-Tech & Bio', keywords: 'mrna lnp car-t autologous ln2 cryo iso-5 fda 1271 coi' },
   { id: 'sic_gan_power_fab', label: '⚡ SiC & GaN Power Fab', category: 'Deep-Tech & Bio', keywords: 'silicon carbide gallium nitride epitaxy 200mm boule nfpa 318 chips 48d' },
   { id: 'orbital_reentry_port', label: '🛰️ Orbital Re-Entry Port', category: 'Deep-Tech & Bio', keywords: 'capsule recovery space manufacturing faa 450 tps microgravity pharma' },
+  { id: 'neural_implant_foundry', label: '🧠 Neural Implant Foundry', category: 'Deep-Tech & Bio', keywords: 'neural interface medical photonics fda class iii iso 13485 mems hermetic' },
 
   // Mobility & Subsea
   { id: 'industrial_logistics', label: '📦 Industrial Logistics', category: 'Mobility & Subsea', keywords: 'warehouse dock clear height' },
@@ -118,6 +121,7 @@ export const MODULE_REGISTRY: ModuleRegistryItem[] = [
   { id: 'electric_aviation_hub', label: '✈️ Electric eSTOL Hub', category: 'Mobility & Subsea', keywords: 'regional electric aircraft estol mcs apron faa 139 arff' },
   { id: 'bvlos_drone_nest', label: '🛰️ BVLOS Drone Nest Grid', category: 'Mobility & Subsea', keywords: 'drone delivery bvlos faa 108 135 diab radar utm rooftop' },
   { id: 'subsea_robotics_dockyard', label: '🌊 Subsea Robotics Dockyard', category: 'Mobility & Subsea', keywords: 'auv rov usv hyperbaric roc offshore inspection dockyard quay' },
+  { id: 'underground_freight_tunnel', label: '🚄 Underground Freight Tunnel', category: 'Mobility & Subsea', keywords: 'subsurface freight tunnel pallet bogie portal nfpa 502 fiber duct' },
 
   // Real Assets & Ops
   { id: 'spatial', label: '📍 Spatial', category: 'Real Assets & Ops', keywords: 'floorplan map occupancy' },
@@ -140,7 +144,8 @@ export const MODULE_REGISTRY: ModuleRegistryItem[] = [
   { id: 'aquifer_water_bank', label: '💧 Aquifer Water Bank (ASR)', category: 'Real Assets & Ops', keywords: 'asr aquifer storage recovery recycled water uic class v pfas drought' },
   { id: 'green_cement_kiln', label: '🧱 Green Cement & LC3 Kiln', category: 'Real Assets & Ops', keywords: 'electrochemical cement lc3 astm c1157 45q mineralization neshap' },
   { id: 'ras_aquaculture_campus', label: '🐟 Land-Based RAS Campus', category: 'Real Assets & Ops', keywords: 'recirculating aquaculture salmon mbbr biofilter npdes haccp' },
-  { id: 'chemical_plastics_refinery', label: '♻️ Circular Plastics Refinery', category: 'Real Assets & Ops', keywords: 'depolymerization circular naphtha rpet iscc plus mrf rto recycling' }
+  { id: 'chemical_plastics_refinery', label: '♻️ Circular Plastics Refinery', category: 'Real Assets & Ops', keywords: 'depolymerization circular naphtha rpet iscc plus mrf rto recycling' },
+  { id: 'mass_timber_clt_fab', label: '🏙️ Mass-Timber CLT Fab', category: 'Real Assets & Ops', keywords: 'cross laminated timber clt prg 320 cnc prefab fsc nfpa 664' }
 ];
 
 export const MODULE_CATEGORIES: ModuleCategory[] = [
