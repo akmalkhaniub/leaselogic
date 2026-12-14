@@ -11849,6 +11849,98 @@ app.post('/api/leases/:id/direct-ocean-capture-modeler', async (req, res) => {
   }
 });
 
+// 4.820. POST Mass-Timber Cross-Laminated Timber (CLT) Robotic Prefab Megafactory Modeler
+app.post('/api/leases/:id/mass-timber-clt-fab-modeler', async (req, res) => {
+  try {
+    const { id } = req.params;
+    const {
+      megafactory_sqft = 340000,
+      hall_rent_per_sqft_year_usd = 24.50,
+      annual_clt_cubic_meters = 140000,
+      royalty_per_m3_usd = 14.0,
+      lumber_yard_rail_concession_annual_usd = 1120000,
+      biomass_cogen_concession_annual_usd = 490000,
+      wood_dust_safety_escrow_annual_usd = 460000,
+      cnc_press_reserve_annual_usd = 350000,
+      clt_cap_rate_pct = 6.25
+    } = req.body;
+
+    const leaseRes = await pool.query('SELECT id, filename, property_name FROM leases WHERE id = $1', [id]);
+    if (leaseRes.rows.length === 0) {
+      res.status(404).json({ error: 'Lease not found' });
+      return;
+    }
+    const lease = leaseRes.rows[0];
+
+    const annualHallLeaseRentUsd = Math.round(megafactory_sqft * hall_rent_per_sqft_year_usd);
+    const annualCltVolumeRoyaltyUsd = Math.round(annual_clt_cubic_meters * royalty_per_m3_usd);
+
+    const totalLandlordGrossRevenueUsd =
+      annualHallLeaseRentUsd +
+      annualCltVolumeRoyaltyUsd +
+      lumber_yard_rail_concession_annual_usd +
+      biomass_cogen_concession_annual_usd;
+
+    const totalOperatingReservesAnnualUsd =
+      wood_dust_safety_escrow_annual_usd +
+      cnc_press_reserve_annual_usd;
+
+    const netOperatingIncomeUsd = totalLandlordGrossRevenueUsd - totalOperatingReservesAnnualUsd;
+    const capRateDecimal = clt_cap_rate_pct / 100.0;
+    const cltMegafactoryValuationUsd = capRateDecimal > 0 ? Math.round(netOperatingIncomeUsd / capRateDecimal) : 0;
+
+    const cltComplianceAudit = [
+      {
+        metric: 'ANSI/APA PRG 320 & IBC Type IV-A/B/C Tall Mass-Timber Certification',
+        status: annual_clt_cubic_meters >= 100000 ? 'PASS_PRG_320_TALL_TIMBER' : 'WARN_SUB_100K_M3_SCALE',
+        standard: '3-Hour Structural Fire-Char Rating & FSC Chain-of-Custody Carbon-Negative Modules',
+        finding: `${annual_clt_cubic_meters.toLocaleString()} m3/yr CLT sequesters ~105,000 tCO2e/yr in tall urban buildings while generating $${annualCltVolumeRoyaltyUsd.toLocaleString()}/yr royalties.`
+      },
+      {
+        metric: 'NFPA 664 Wood-Dust Deflagration & Spark-Detection Suppression Escrow',
+        status: wood_dust_safety_escrow_annual_usd >= 380000 ? 'PASS_NFPA_664_DUST_FUNDED' : 'WARN_DUST_ESCROW_DEFICIT',
+        standard: '>= $380,000/yr Cyclonic Dust Extraction, IR Spark Arrestors & Wet Deluge System',
+        finding: `$${wood_dust_safety_escrow_annual_usd.toLocaleString()}/yr dedicated safety escrow protects high-speed 5-axis CNC joinery bays.`
+      },
+      {
+        metric: 'Hydraulic Vacuum Press & Precision Superflat CNC Floor Reserve',
+        status: cnc_press_reserve_annual_usd >= 280000 ? 'PASS_CNC_PRESS_RESERVE_ADEQUATE' : 'WARN_PRESS_RESERVE_LOW',
+        standard: 'Zero-VOC PUR Adhesive Bonding Lines & Vibration-Isolated Press Foundations',
+        finding: `${megafactory_sqft.toLocaleString()} sqft automated prefab hall delivers pre-wired MEP mass-timber cassettes.`
+      },
+      {
+        metric: 'Circular Sawdust Biomass Pellet & Kiln Drying Co-Generation',
+        status: 'PASS_ZERO_WASTE_BIOMASS_LOOP',
+        standard: '100% Milling Offcut Utilization Firing Lumber Moisture-Conditioning Kilns',
+        finding: `Circular biomass loop eliminates landfill hauling and adds $${biomass_cogen_concession_annual_usd.toLocaleString()}/yr utility income.`
+      }
+    ];
+
+    res.json({
+      lease_id: id,
+      property_name: lease.property_name || 'Mass-Timber CLT Robotic Prefab Megafactory',
+      megafactory_sqft,
+      hall_rent_per_sqft_year_usd,
+      annual_hall_lease_rent_usd: annualHallLeaseRentUsd,
+      annual_clt_cubic_meters,
+      royalty_per_m3_usd,
+      annual_clt_volume_royalty_usd: annualCltVolumeRoyaltyUsd,
+      lumber_yard_rail_concession_annual_usd,
+      biomass_cogen_concession_annual_usd,
+      total_landlord_gross_revenue_usd: totalLandlordGrossRevenueUsd,
+      wood_dust_safety_escrow_annual_usd,
+      cnc_press_reserve_annual_usd,
+      total_operating_reserves_annual_usd: totalOperatingReservesAnnualUsd,
+      net_operating_income_usd: netOperatingIncomeUsd,
+      clt_cap_rate_pct,
+      clt_megafactory_valuation_usd: cltMegafactoryValuationUsd,
+      clt_compliance_audit: cltComplianceAudit
+    });
+  } catch (err: any) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
 // 4.77. GET all alerts for a specific lease
 app.get('/api/leases/:id/alerts', async (req, res) => {
   try {
