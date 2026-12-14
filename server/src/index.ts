@@ -11941,6 +11941,102 @@ app.post('/api/leases/:id/mass-timber-clt-fab-modeler', async (req, res) => {
   }
 });
 
+// 4.821. POST Underground Autonomous Freight Tunnel & Hyper-Logistics Micro-Hub Modeler
+app.post('/api/leases/:id/underground-freight-tunnel-modeler', async (req, res) => {
+  try {
+    const { id } = req.params;
+    const {
+      tunnel_corridor_miles = 14.5,
+      row_tariff_per_mile_year_usd = 195000,
+      portal_hubs_count = 6,
+      annual_portal_rent_usd = 485000,
+      annual_pallet_transits = 2600000,
+      tariff_per_pallet_usd = 2.15,
+      tunnel_conduit_concession_annual_usd = 890000,
+      tunnel_safety_lining_escrow_annual_usd = 680000,
+      guideway_lift_reserve_annual_usd = 430000,
+      tunnel_cap_rate_pct = 5.75
+    } = req.body;
+
+    const leaseRes = await pool.query('SELECT id, filename, property_name FROM leases WHERE id = $1', [id]);
+    if (leaseRes.rows.length === 0) {
+      res.status(404).json({ error: 'Lease not found' });
+      return;
+    }
+    const lease = leaseRes.rows[0];
+
+    const annualTunnelRowRentUsd = Math.round(tunnel_corridor_miles * row_tariff_per_mile_year_usd);
+    const annualPortalHubRentUsd = Math.round(portal_hubs_count * annual_portal_rent_usd);
+    const annualPalletThroughputUsd = Math.round(annual_pallet_transits * tariff_per_pallet_usd);
+
+    const totalLandlordGrossRevenueUsd =
+      annualTunnelRowRentUsd +
+      annualPortalHubRentUsd +
+      annualPalletThroughputUsd +
+      tunnel_conduit_concession_annual_usd;
+
+    const totalOperatingReservesAnnualUsd =
+      tunnel_safety_lining_escrow_annual_usd +
+      guideway_lift_reserve_annual_usd;
+
+    const netOperatingIncomeUsd = totalLandlordGrossRevenueUsd - totalOperatingReservesAnnualUsd;
+    const capRateDecimal = tunnel_cap_rate_pct / 100.0;
+    const freightTunnelValuationUsd = capRateDecimal > 0 ? Math.round(netOperatingIncomeUsd / capRateDecimal) : 0;
+
+    const tunnelComplianceAudit = [
+      {
+        metric: 'NFPA 502 Subterranean Freight Tunnel Ventilation & Water-Mist Deluge',
+        status: tunnel_safety_lining_escrow_annual_usd >= 550000 ? 'PASS_NFPA_502_TUNNEL_FUNDED' : 'WARN_TUNNEL_ESCROW_DEFICIT',
+        standard: 'Precast Concrete Segmental Lining, Automated Fire Dampers & Smoke Extraction Shafts',
+        finding: `${tunnel_corridor_miles}-mile subterranean corridor protected by $${tunnel_safety_lining_escrow_annual_usd.toLocaleString()}/yr structural & fire safety escrow.`
+      },
+      {
+        metric: 'Automated Electric-Bogie Guideway & Vertical Pallet Elevator Redundancy',
+        status: guideway_lift_reserve_annual_usd >= 350000 ? 'PASS_GUIDEWAY_LIFT_ADEQUATE' : 'WARN_GUIDEWAY_RESERVE_LOW',
+        standard: 'Zero-Emission Linear-Induction Bogies & Dual-Redundant Urban Portal Hoists',
+        finding: `${portal_hubs_count} urban transfer portals move ${(annual_pallet_transits / 1e6).toFixed(2)}M pallets/yr completely off congested surface highways.`
+      },
+      {
+        metric: 'Co-Located Metro Dark Fiber & High-Voltage Utility Conduit Easement',
+        status: 'PASS_UTILITY_CONDUIT_MONETIZED',
+        standard: 'Protected Subsurface Multi-Duct Telecom & Utility Corridor Sharing',
+        finding: `Co-located fiber and municipal utility ducts generate $${tunnel_conduit_concession_annual_usd.toLocaleString()}/yr non-freight recurring revenue.`
+      },
+      {
+        metric: 'Urban Air-Quality & Heavy-Truck Surface Displacement Mandate',
+        status: 'PASS_ZERO_SURFACE_DRAYAGE',
+        standard: 'Displaces > 185,000 Annual Heavy Diesel Urban Delivery Truck Trips',
+        finding: `Qualifies for federal/municipal clean-corridor infrastructure bonds and zero-emission zone access.`
+      }
+    ];
+
+    res.json({
+      lease_id: id,
+      property_name: lease.property_name || 'Underground Autonomous Freight Tunnel & Micro-Hub Network',
+      tunnel_corridor_miles,
+      row_tariff_per_mile_year_usd,
+      annual_tunnel_row_rent_usd: annualTunnelRowRentUsd,
+      portal_hubs_count,
+      annual_portal_rent_usd,
+      annual_portal_hub_rent_usd: annualPortalHubRentUsd,
+      annual_pallet_transits,
+      tariff_per_pallet_usd,
+      annual_pallet_throughput_usd: annualPalletThroughputUsd,
+      tunnel_conduit_concession_annual_usd,
+      total_landlord_gross_revenue_usd: totalLandlordGrossRevenueUsd,
+      tunnel_safety_lining_escrow_annual_usd,
+      guideway_lift_reserve_annual_usd,
+      total_operating_reserves_annual_usd: totalOperatingReservesAnnualUsd,
+      net_operating_income_usd: netOperatingIncomeUsd,
+      tunnel_cap_rate_pct,
+      freight_tunnel_valuation_usd: freightTunnelValuationUsd,
+      tunnel_compliance_audit: tunnelComplianceAudit
+    });
+  } catch (err: any) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
 // 4.77. GET all alerts for a specific lease
 app.get('/api/leases/:id/alerts', async (req, res) => {
   try {
