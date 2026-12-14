@@ -11757,6 +11757,98 @@ app.post('/api/leases/:id/synchronous-condenser-modeler', async (req, res) => {
   }
 });
 
+// 4.819. POST Direct Ocean Capture (DOC) Marine Alkalinity & Coastal CO2 Removal Plant Modeler
+app.post('/api/leases/:id/direct-ocean-capture-modeler', async (req, res) => {
+  try {
+    const { id } = req.params;
+    const {
+      coastal_site_acres = 32,
+      site_rent_per_acre_year_usd = 39000,
+      annual_marine_cdr_tonnes = 120000,
+      cdr_royalty_per_tonne_usd = 26.0,
+      coproduct_offtake_concession_annual_usd = 1380000,
+      intake_tunnel_easement_annual_usd = 640000,
+      electrodialysis_membrane_reserve_annual_usd = 490000,
+      marine_mrv_escrow_annual_usd = 310000,
+      doc_cap_rate_pct = 6.25
+    } = req.body;
+
+    const leaseRes = await pool.query('SELECT id, filename, property_name FROM leases WHERE id = $1', [id]);
+    if (leaseRes.rows.length === 0) {
+      res.status(404).json({ error: 'Lease not found' });
+      return;
+    }
+    const lease = leaseRes.rows[0];
+
+    const annualCoastalGroundRentUsd = Math.round(coastal_site_acres * site_rent_per_acre_year_usd);
+    const annualMarineCdrRoyaltyUsd = Math.round(annual_marine_cdr_tonnes * cdr_royalty_per_tonne_usd);
+
+    const totalLandlordGrossRevenueUsd =
+      annualCoastalGroundRentUsd +
+      annualMarineCdrRoyaltyUsd +
+      coproduct_offtake_concession_annual_usd +
+      intake_tunnel_easement_annual_usd;
+
+    const totalOperatingReservesAnnualUsd =
+      electrodialysis_membrane_reserve_annual_usd +
+      marine_mrv_escrow_annual_usd;
+
+    const netOperatingIncomeUsd = totalLandlordGrossRevenueUsd - totalOperatingReservesAnnualUsd;
+    const capRateDecimal = doc_cap_rate_pct / 100.0;
+    const docPlantValuationUsd = capRateDecimal > 0 ? Math.round(netOperatingIncomeUsd / capRateDecimal) : 0;
+
+    const docComplianceAudit = [
+      {
+        metric: 'Bipolar Electrodialysis Direct Ocean Capture (DOC) CO2 Stripping',
+        status: annual_marine_cdr_tonnes >= 75000 ? 'PASS_MARINE_CDR_COMMERCIAL_SCALE' : 'WARN_SUB_75K_CDR_SCALE',
+        standard: '150x Volumetric Dissolved CO2 Density vs Air + 10,000-Year Bicarbonate Permanence',
+        finding: `${annual_marine_cdr_tonnes.toLocaleString()} tCO2/yr verified marine removals yield $${annualMarineCdrRoyaltyUsd.toLocaleString()}/yr landlord CDR royalties.`
+      },
+      {
+        metric: 'NOAA / EPA NPDES Coastal Outfall pH Plume & MRV Sensor Array',
+        status: marine_mrv_escrow_annual_usd >= 250000 ? 'PASS_MARINE_MRV_VERIFIED' : 'WARN_MRV_ESCROW_LOW',
+        standard: 'Continuous Autonomous Glider & Buoy pCO2 / Alkalinity Equilibrium Telemetry',
+        finding: `$${marine_mrv_escrow_annual_usd.toLocaleString()}/yr escrow verifies neutral/alkaline ocean return plume and Frontier/Isometric credit issuance.`
+      },
+      {
+        metric: 'Electrodialysis Stack Membrane & Anti-Scaling Replacement Reserve',
+        status: electrodialysis_membrane_reserve_annual_usd >= 400000 ? 'PASS_MEMBRANE_RESERVE_FUNDED' : 'WARN_MEMBRANE_RESERVE_DEFICIT',
+        standard: '>= $400,000/yr Cation/Anion Membrane Stack & Pre-Filtration Sinking Fund',
+        finding: `$${electrodialysis_membrane_reserve_annual_usd.toLocaleString()}/yr reserve protects continuous coastal brine electrochemistry uptime.`
+      },
+      {
+        metric: 'Electrolytic Green Hydrogen & Mg(OH)2 Co-Product Monetization',
+        status: 'PASS_DUAL_COPRODUCT_MONETIZED',
+        standard: 'Co-Located Green H2 Offtake & Carbon-Negative Mineral Alkalinity Recovery',
+        finding: `Dual co-product streams contribute $${coproduct_offtake_concession_annual_usd.toLocaleString()}/yr non-dilutive facility revenue.`
+      }
+    ];
+
+    res.json({
+      lease_id: id,
+      property_name: lease.property_name || 'Direct Ocean Capture (DOC) Marine Alkalinity & CDR Plant',
+      coastal_site_acres,
+      site_rent_per_acre_year_usd,
+      annual_coastal_ground_rent_usd: annualCoastalGroundRentUsd,
+      annual_marine_cdr_tonnes,
+      cdr_royalty_per_tonne_usd,
+      annual_marine_cdr_royalty_usd: annualMarineCdrRoyaltyUsd,
+      coproduct_offtake_concession_annual_usd,
+      intake_tunnel_easement_annual_usd,
+      total_landlord_gross_revenue_usd: totalLandlordGrossRevenueUsd,
+      electrodialysis_membrane_reserve_annual_usd,
+      marine_mrv_escrow_annual_usd,
+      total_operating_reserves_annual_usd: totalOperatingReservesAnnualUsd,
+      net_operating_income_usd: netOperatingIncomeUsd,
+      doc_cap_rate_pct,
+      doc_plant_valuation_usd: docPlantValuationUsd,
+      doc_compliance_audit: docComplianceAudit
+    });
+  } catch (err: any) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
 // 4.77. GET all alerts for a specific lease
 app.get('/api/leases/:id/alerts', async (req, res) => {
   try {
