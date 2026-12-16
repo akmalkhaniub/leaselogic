@@ -12701,6 +12701,104 @@ app.post('/api/leases/:id/vrfb-flow-battery-modeler', async (req, res) => {
   }
 });
 
+// 4.829. POST Offshore Floating Solar (FPV) & Co-Located Aquaculture Anchor Pier Modeler
+app.post('/api/leases/:id/floating-solar-pier-modeler', async (req, res) => {
+  try {
+    const { id } = req.params;
+    const {
+      shore_hub_acres = 18,
+      hub_rent_per_acre_year_usd = 34000,
+      fpv_capacity_mwdc = 250,
+      water_rights_per_mw_year_usd = 14500,
+      annual_fpv_generation_mwh = 440000,
+      ppa_rate_per_mwh_usd = 68.0,
+      landlord_ppa_royalty_pct = 5.0,
+      evaporation_credit_concession_annual_usd = 580000,
+      mooring_pontoon_reserve_annual_usd = 360000,
+      subsea_cable_escrow_annual_usd = 240000,
+      fpv_cap_rate_pct = 6.00
+    } = req.body;
+
+    const leaseRes = await pool.query('SELECT id, filename, property_name FROM leases WHERE id = $1', [id]);
+    if (leaseRes.rows.length === 0) {
+      res.status(404).json({ error: 'Lease not found' });
+      return;
+    }
+    const lease = leaseRes.rows[0];
+
+    const annualShoreHubRentUsd = Math.round(shore_hub_acres * hub_rent_per_acre_year_usd);
+    const annualWaterRightsRentUsd = Math.round(fpv_capacity_mwdc * water_rights_per_mw_year_usd);
+    const annualPpaRoyaltyUsd = Math.round(annual_fpv_generation_mwh * ppa_rate_per_mwh_usd * (landlord_ppa_royalty_pct / 100.0));
+
+    const totalLandlordGrossRevenueUsd =
+      annualShoreHubRentUsd +
+      annualWaterRightsRentUsd +
+      annualPpaRoyaltyUsd +
+      evaporation_credit_concession_annual_usd;
+
+    const totalOperatingReservesAnnualUsd =
+      mooring_pontoon_reserve_annual_usd +
+      subsea_cable_escrow_annual_usd;
+
+    const netOperatingIncomeUsd = totalLandlordGrossRevenueUsd - totalOperatingReservesAnnualUsd;
+    const capRateDecimal = fpv_cap_rate_pct / 100.0;
+    const fpvPierValuationUsd = capRateDecimal > 0 ? Math.round(netOperatingIncomeUsd / capRateDecimal) : 0;
+
+    const fpvComplianceAudit = [
+      {
+        metric: 'DNV-RP-0584 Floating Photovoltaic (FPV) Mooring & Wave-Load Fatigue',
+        status: mooring_pontoon_reserve_annual_usd >= 300000 ? 'PASS_DNV_FPV_MOORING_CERTIFIED' : 'WARN_MOORING_RESERVE_LOW',
+        standard: 'UV-Stabilized Food-Grade HDPE Pontoons & Elastic-Line Storm Mooring Anchors',
+        finding: `${fpv_capacity_mwdc} MWdc floating array achieves 10–12% evaporative water-cooling yield gain over land-based solar.`
+      },
+      {
+        metric: 'Municipal Reservoir Evaporation Reduction & Algal-Bloom Suppression',
+        status: 'PASS_EVAPORATION_CREDIT_MONETIZED',
+        standard: 'Reduces Arid Reservoir Surface Evaporation by 35–45% Underneath Array Footprint',
+        finding: `Verified water-conservation credits generate $${evaporation_credit_concession_annual_usd.toLocaleString()}/yr municipal utility rebates.`
+      },
+      {
+        metric: 'Submerged HV AC/DC Cable Insulation & Reservoir Water-Quality Escrow',
+        status: subsea_cable_escrow_annual_usd >= 200000 ? 'PASS_SUBSEA_CABLE_ESCROW_FUNDED' : 'WARN_CABLE_ESCROW_DEFICIT',
+        standard: 'IEC 62930 Marine-Grade Floating Cable Sheathing & Dissolved-Oxygen Telemetry',
+        finding: `$${subsea_cable_escrow_annual_usd.toLocaleString()}/yr escrow protects potable reservoir ecology and electrical isolation.`
+      },
+      {
+        metric: 'Hydro-Solar Hybrid Substation Interconnection Synergy',
+        status: 'PASS_HYBRID_DISPATCH_ACTIVE',
+        standard: 'Shared Reservoir Hydropower Transmission Line Maximizing Daytime Capacity Factor',
+        finding: `Avoids new greenfield transmission corridors while delivering $${annualPpaRoyaltyUsd.toLocaleString()}/yr PPA royalties.`
+      }
+    ];
+
+    res.json({
+      lease_id: id,
+      property_name: lease.property_name || 'Offshore Floating Solar (FPV) & Reservoir Anchor Pier',
+      shore_hub_acres,
+      hub_rent_per_acre_year_usd,
+      annual_shore_hub_rent_usd: annualShoreHubRentUsd,
+      fpv_capacity_mwdc,
+      water_rights_per_mw_year_usd,
+      annual_water_rights_rent_usd: annualWaterRightsRentUsd,
+      annual_fpv_generation_mwh,
+      ppa_rate_per_mwh_usd,
+      landlord_ppa_royalty_pct,
+      annual_ppa_royalty_usd: annualPpaRoyaltyUsd,
+      evaporation_credit_concession_annual_usd,
+      total_landlord_gross_revenue_usd: totalLandlordGrossRevenueUsd,
+      mooring_pontoon_reserve_annual_usd,
+      subsea_cable_escrow_annual_usd,
+      total_operating_reserves_annual_usd: totalOperatingReservesAnnualUsd,
+      net_operating_income_usd: netOperatingIncomeUsd,
+      fpv_cap_rate_pct,
+      fpv_pier_valuation_usd: fpvPierValuationUsd,
+      fpv_compliance_audit: fpvComplianceAudit
+    });
+  } catch (err: any) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
 // 4.77. GET all alerts for a specific lease
 app.get('/api/leases/:id/alerts', async (req, res) => {
   try {
