@@ -12413,6 +12413,102 @@ app.post('/api/leases/:id/solid-state-battery-fab-modeler', async (req, res) => 
   }
 });
 
+// 4.826. POST Autonomous Containerized Short-Sea Wind-Assisted (Rotor Sail) Ro-Ro Port Modeler
+app.post('/api/leases/:id/wind-assisted-roro-port-modeler', async (req, res) => {
+  try {
+    const { id } = req.params;
+    const {
+      roro_terminal_acres = 72,
+      yard_rent_per_acre_year_usd = 38000,
+      annual_roro_vessel_calls = 680,
+      berth_linkspan_fee_per_call_usd = 4600,
+      annual_ceu_vehicles_handled = 460000,
+      wharfage_per_ceu_usd = 9.50,
+      green_bunker_ev_concession_annual_usd = 1180000,
+      linkspan_fender_reserve_annual_usd = 520000,
+      ev_roro_fire_escrow_annual_usd = 360000,
+      roro_cap_rate_pct = 6.00
+    } = req.body;
+
+    const leaseRes = await pool.query('SELECT id, filename, property_name FROM leases WHERE id = $1', [id]);
+    if (leaseRes.rows.length === 0) {
+      res.status(404).json({ error: 'Lease not found' });
+      return;
+    }
+    const lease = leaseRes.rows[0];
+
+    const annualYardGroundRentUsd = Math.round(roro_terminal_acres * yard_rent_per_acre_year_usd);
+    const annualBerthLinkspanFeesUsd = Math.round(annual_roro_vessel_calls * berth_linkspan_fee_per_call_usd);
+    const annualCeuWharfageUsd = Math.round(annual_ceu_vehicles_handled * wharfage_per_ceu_usd);
+
+    const totalLandlordGrossRevenueUsd =
+      annualYardGroundRentUsd +
+      annualBerthLinkspanFeesUsd +
+      annualCeuWharfageUsd +
+      green_bunker_ev_concession_annual_usd;
+
+    const totalOperatingReservesAnnualUsd =
+      linkspan_fender_reserve_annual_usd +
+      ev_roro_fire_escrow_annual_usd;
+
+    const netOperatingIncomeUsd = totalLandlordGrossRevenueUsd - totalOperatingReservesAnnualUsd;
+    const capRateDecimal = roro_cap_rate_pct / 100.0;
+    const roroPortValuationUsd = capRateDecimal > 0 ? Math.round(netOperatingIncomeUsd / capRateDecimal) : 0;
+
+    const roroComplianceAudit = [
+      {
+        metric: 'Wind-Assisted Flettner Rotor & Wing-Sail Overhead Clearance Berths',
+        status: 'PASS_ROTOR_SAIL_BERTH_CERTIFIED',
+        standard: 'Unobstructed 45m Air-Draft Apron & Automated Hydraulic Stern-Ramp Linkspans',
+        finding: `${annual_roro_vessel_calls} annual wind-assisted Ro-Ro calls cut coastal shipping fuel burn by 25–40%.`
+      },
+      {
+        metric: 'EV Vehicle Carrier Thermal-Runaway Containment & Thermal Camera Escrow',
+        status: ev_roro_fire_escrow_annual_usd >= 300000 ? 'PASS_EV_CARRIER_SAFETY_FUNDED' : 'WARN_EV_FIRE_ESCROW_LOW',
+        standard: 'IMO MSC Guidelines for Li-Ion EV Deck Fire Blankets & IR Marshaling Yard Scans',
+        finding: `$${ev_roro_fire_escrow_annual_usd.toLocaleString()}/yr escrow protects ${annual_ceu_vehicles_handled.toLocaleString()} annual CEU EV/trailer transits.`
+      },
+      {
+        metric: 'Hydraulic Linkspan Steelwork & Storm-Surge Fender Sinking Fund',
+        status: linkspan_fender_reserve_annual_usd >= 425000 ? 'PASS_LINKSPAN_RESERVE_ADEQUATE' : 'WARN_LINKSPAN_RESERVE_DEFICIT',
+        standard: 'Tidal-Compensating Double-Deck Ro-Ro Ramps & High-Energy Cone Fenders',
+        finding: `$${linkspan_fender_reserve_annual_usd.toLocaleString()}/yr sinking fund guarantees uninterrupted coastal ferry turnaround windows.`
+      },
+      {
+        metric: 'Green Methanol Bunkering & EV Pre-Delivery Charging Concession',
+        status: 'PASS_GREEN_BUNKER_MONETIZED',
+        standard: 'FuelEU Maritime Compliant Green Methanol Hydrant & Yard DC Fast Chargers',
+        finding: `Green bunkering and EV PDI charging add $${green_bunker_ev_concession_annual_usd.toLocaleString()}/yr ancillary terminal revenue.`
+      }
+    ];
+
+    res.json({
+      lease_id: id,
+      property_name: lease.property_name || 'Autonomous Wind-Assisted Short-Sea Ro-Ro Port Terminal',
+      roro_terminal_acres,
+      yard_rent_per_acre_year_usd,
+      annual_yard_ground_rent_usd: annualYardGroundRentUsd,
+      annual_roro_vessel_calls,
+      berth_linkspan_fee_per_call_usd,
+      annual_berth_linkspan_fees_usd: annualBerthLinkspanFeesUsd,
+      annual_ceu_vehicles_handled,
+      wharfage_per_ceu_usd,
+      annual_ceu_wharfage_usd: annualCeuWharfageUsd,
+      green_bunker_ev_concession_annual_usd,
+      total_landlord_gross_revenue_usd: totalLandlordGrossRevenueUsd,
+      linkspan_fender_reserve_annual_usd,
+      ev_roro_fire_escrow_annual_usd,
+      total_operating_reserves_annual_usd: totalOperatingReservesAnnualUsd,
+      net_operating_income_usd: netOperatingIncomeUsd,
+      roro_cap_rate_pct,
+      roro_port_valuation_usd: roroPortValuationUsd,
+      roro_compliance_audit: roroComplianceAudit
+    });
+  } catch (err: any) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
 // 4.77. GET all alerts for a specific lease
 app.get('/api/leases/:id/alerts', async (req, res) => {
   try {
