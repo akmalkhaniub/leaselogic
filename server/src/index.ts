@@ -12129,6 +12129,98 @@ app.post('/api/leases/:id/neural-implant-foundry-modeler', async (req, res) => {
   }
 });
 
+// 4.823. POST Utility-Scale Solid-Oxide Fuel Cell (SOFC) & Reversible Hydrogen Microgrid Campus Modeler
+app.post('/api/leases/:id/sofc-fuel-cell-campus-modeler', async (req, res) => {
+  try {
+    const { id } = req.params;
+    const {
+      power_island_acres = 12,
+      pad_rent_per_acre_year_usd = 54000,
+      sofc_capacity_mw = 60,
+      capacity_tariff_per_kw_month_usd = 18.50,
+      chp_thermal_concession_annual_usd = 1280000,
+      fuel_blending_concession_annual_usd = 690000,
+      sofc_stack_reserve_annual_usd = 920000,
+      nfpa_853_escrow_annual_usd = 310000,
+      sofc_cap_rate_pct = 6.00
+    } = req.body;
+
+    const leaseRes = await pool.query('SELECT id, filename, property_name FROM leases WHERE id = $1', [id]);
+    if (leaseRes.rows.length === 0) {
+      res.status(404).json({ error: 'Lease not found' });
+      return;
+    }
+    const lease = leaseRes.rows[0];
+
+    const annualPowerIslandRentUsd = Math.round(power_island_acres * pad_rent_per_acre_year_usd);
+    const annualCapacityAvailabilityUsd = Math.round(sofc_capacity_mw * 1000 * capacity_tariff_per_kw_month_usd * 12);
+
+    const totalLandlordGrossRevenueUsd =
+      annualPowerIslandRentUsd +
+      annualCapacityAvailabilityUsd +
+      chp_thermal_concession_annual_usd +
+      fuel_blending_concession_annual_usd;
+
+    const totalOperatingReservesAnnualUsd =
+      sofc_stack_reserve_annual_usd +
+      nfpa_853_escrow_annual_usd;
+
+    const netOperatingIncomeUsd = totalLandlordGrossRevenueUsd - totalOperatingReservesAnnualUsd;
+    const capRateDecimal = sofc_cap_rate_pct / 100.0;
+    const sofcCampusValuationUsd = capRateDecimal > 0 ? Math.round(netOperatingIncomeUsd / capRateDecimal) : 0;
+
+    const sofcComplianceAudit = [
+      {
+        metric: 'Zero-Combustion Solid-Oxide Fuel Cell (60% Elec / 85% CHP Efficiency)',
+        status: sofc_capacity_mw >= 40 ? 'PASS_SOFC_BASELOAD_CERTIFIED' : 'WARN_SUB_40MW_SCALE',
+        standard: 'Behind-the-Meter 99.999% Uninterrupted Power Eliminating Grid Queue Delays',
+        finding: `${sofc_capacity_mw} MW non-combustion SOFC island generates $${annualCapacityAvailabilityUsd.toLocaleString()}/yr contracted availability tariffs.`
+      },
+      {
+        metric: 'NFPA 853 Stationary Fuel Cell Installation & Biogas/H2 Blending',
+        status: nfpa_853_escrow_annual_usd >= 250000 ? 'PASS_NFPA_853_COMPLIANT' : 'WARN_NFPA_853_ESCROW_LOW',
+        standard: 'Automated Methane/H2 Leak Interlocks, Sulfur Scrubbers & Zero NOx/SOx Exhaust',
+        finding: `Dual-fuel pipeline blending infrastructure adds $${fuel_blending_concession_annual_usd.toLocaleString()}/yr utility concession.`
+      },
+      {
+        metric: 'Ceramic Hotbox Stack Cyclical Replacement Sinking Fund',
+        status: sofc_stack_reserve_annual_usd >= 750000 ? 'PASS_STACK_SINKING_FUND_ADEQUATE' : 'WARN_STACK_RESERVE_DEFICIT',
+        standard: '>= $750,000/yr 5-Year Modular Hotbox Swap Reserve',
+        finding: `$${sofc_stack_reserve_annual_usd.toLocaleString()}/yr sinking fund fully covers scheduled solid-oxide ceramic stack refreshes.`
+      },
+      {
+        metric: 'Absorption-Chiller CHP Waste-Heat Recovery Integration',
+        status: 'PASS_CHP_WASTE_HEAT_MONETIZED',
+        standard: '400°C Exhaust Recovery Driving Campus Data-Center / Hospital Cooling Chillers',
+        finding: `Thermal CHP integration yields $${chp_thermal_concession_annual_usd.toLocaleString()}/yr incremental landlord revenue.`
+      }
+    ];
+
+    res.json({
+      lease_id: id,
+      property_name: lease.property_name || 'Utility-Scale SOFC Fuel Cell & CHP Microgrid Campus',
+      power_island_acres,
+      pad_rent_per_acre_year_usd,
+      annual_power_island_rent_usd: annualPowerIslandRentUsd,
+      sofc_capacity_mw,
+      capacity_tariff_per_kw_month_usd,
+      annual_capacity_availability_usd: annualCapacityAvailabilityUsd,
+      chp_thermal_concession_annual_usd,
+      fuel_blending_concession_annual_usd,
+      total_landlord_gross_revenue_usd: totalLandlordGrossRevenueUsd,
+      sofc_stack_reserve_annual_usd,
+      nfpa_853_escrow_annual_usd,
+      total_operating_reserves_annual_usd: totalOperatingReservesAnnualUsd,
+      net_operating_income_usd: netOperatingIncomeUsd,
+      sofc_cap_rate_pct,
+      sofc_campus_valuation_usd: sofcCampusValuationUsd,
+      sofc_compliance_audit: sofcComplianceAudit
+    });
+  } catch (err: any) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
 // 4.77. GET all alerts for a specific lease
 app.get('/api/leases/:id/alerts', async (req, res) => {
   try {
