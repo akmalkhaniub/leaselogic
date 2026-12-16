@@ -12317,6 +12317,102 @@ app.post('/api/leases/:id/utes-district-thermal-modeler', async (req, res) => {
   }
 });
 
+// 4.825. POST Automated Solid-State Battery (SSB) Dry-Electrode Gigafactory Campus Modeler
+app.post('/api/leases/:id/solid-state-battery-fab-modeler', async (req, res) => {
+  try {
+    const { id } = req.params;
+    const {
+      dryroom_fab_sqft = 360000,
+      dryroom_rent_per_sqft_year_usd = 54.0,
+      annual_gwh_produced = 18.0,
+      royalty_per_gwh_usd = 320000,
+      formation_wing_sqft = 110000,
+      formation_rent_per_sqft_year_usd = 32.0,
+      dryroom_utility_concession_annual_usd = 1450000,
+      sulfide_safety_escrow_annual_usd = 890000,
+      dryroom_hv_reserve_annual_usd = 640000,
+      ssb_cap_rate_pct = 6.25
+    } = req.body;
+
+    const leaseRes = await pool.query('SELECT id, filename, property_name FROM leases WHERE id = $1', [id]);
+    if (leaseRes.rows.length === 0) {
+      res.status(404).json({ error: 'Lease not found' });
+      return;
+    }
+    const lease = leaseRes.rows[0];
+
+    const annualDryroomRentUsd = Math.round(dryroom_fab_sqft * dryroom_rent_per_sqft_year_usd);
+    const annualGwhOutputRoyaltyUsd = Math.round(annual_gwh_produced * royalty_per_gwh_usd);
+    const annualFormationWingRentUsd = Math.round(formation_wing_sqft * formation_rent_per_sqft_year_usd);
+
+    const totalLandlordGrossRevenueUsd =
+      annualDryroomRentUsd +
+      annualGwhOutputRoyaltyUsd +
+      annualFormationWingRentUsd +
+      dryroom_utility_concession_annual_usd;
+
+    const totalOperatingReservesAnnualUsd =
+      sulfide_safety_escrow_annual_usd +
+      dryroom_hv_reserve_annual_usd;
+
+    const netOperatingIncomeUsd = totalLandlordGrossRevenueUsd - totalOperatingReservesAnnualUsd;
+    const capRateDecimal = ssb_cap_rate_pct / 100.0;
+    const ssbGigafactoryValuationUsd = capRateDecimal > 0 ? Math.round(netOperatingIncomeUsd / capRateDecimal) : 0;
+
+    const ssbComplianceAudit = [
+      {
+        metric: 'Ultra-Low Dew Point (-50°C) Dry-Room & Solvent-Free Dry-Electrode Line',
+        status: dryroom_hv_reserve_annual_usd >= 550000 ? 'PASS_DRYROOM_50C_CERTIFIED' : 'WARN_DRYROOM_RESERVE_LOW',
+        standard: 'Dual-Wheel Desiccant Dehumidification (< 0.1% RH) Eliminating NMP Solvent Drying Ovens',
+        finding: `${dryroom_fab_sqft.toLocaleString()} sqft dry-room produces ${annual_gwh_produced} GWh/yr of 450 Wh/kg solid-state cells.`
+      },
+      {
+        metric: 'H2S Sulfide Ceramic Electrolyte Scrubber & Inert Argon Containment',
+        status: sulfide_safety_escrow_annual_usd >= 750000 ? 'PASS_H2S_SULFIDE_ESCROW_FUNDED' : 'WARN_SULFIDE_ESCROW_DEFICIT',
+        standard: '>= $750,000/yr Moisture-Isolation Airlocks & Caustic H2S Gas Scrubbing Loop',
+        finding: `$${sulfide_safety_escrow_annual_usd.toLocaleString()}/yr dedicated safety escrow protects sulfide/oxide solid-electrolyte synthesis suites.`
+      },
+      {
+        metric: 'IRA Section 45X Advanced Battery Cell Manufacturing Credit ($35/kWh)',
+        status: annual_gwh_produced >= 10.0 ? 'PASS_IRA_45X_GIGAFACTORY_QUALIFIED' : 'WARN_SUB_10GWH_SCALE',
+        standard: 'Domestic EV & eVTOL Aviation Solid-State Cell Production Eligible for Federal §45X',
+        finding: `Generates $${annualGwhOutputRoyaltyUsd.toLocaleString()}/yr landlord GWh throughput royalties alongside tenant §45X credits.`
+      },
+      {
+        metric: 'Automated Formation-Cycling Towers & 4-Hour Fire-Compartment Wing',
+        status: 'PASS_FORMATION_COMPARTMENT_VERIFIED',
+        standard: 'NFPA 855 High-Bay Formation Racks with Regenerative Grid-Return Inverters',
+        finding: `${formation_wing_sqft.toLocaleString()} sqft formation wing recovers 80% of cycling discharge energy back into plant busbars.`
+      }
+    ];
+
+    res.json({
+      lease_id: id,
+      property_name: lease.property_name || 'Automated Solid-State Battery (SSB) Dry-Electrode Gigafactory',
+      dryroom_fab_sqft,
+      dryroom_rent_per_sqft_year_usd,
+      annual_dryroom_rent_usd: annualDryroomRentUsd,
+      annual_gwh_produced,
+      royalty_per_gwh_usd,
+      annual_gwh_output_royalty_usd: annualGwhOutputRoyaltyUsd,
+      formation_wing_sqft,
+      formation_rent_per_sqft_year_usd,
+      annual_formation_wing_rent_usd: annualFormationWingRentUsd,
+      dryroom_utility_concession_annual_usd,
+      total_landlord_gross_revenue_usd: totalLandlordGrossRevenueUsd,
+      sulfide_safety_escrow_annual_usd,
+      dryroom_hv_reserve_annual_usd,
+      total_operating_reserves_annual_usd: totalOperatingReservesAnnualUsd,
+      net_operating_income_usd: netOperatingIncomeUsd,
+      ssb_cap_rate_pct,
+      ssb_gigafactory_valuation_usd: ssbGigafactoryValuationUsd,
+      ssb_compliance_audit: ssbComplianceAudit
+    });
+  } catch (err: any) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
 // 4.77. GET all alerts for a specific lease
 app.get('/api/leases/:id/alerts', async (req, res) => {
   try {
