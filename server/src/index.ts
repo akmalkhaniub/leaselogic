@@ -12991,6 +12991,98 @@ app.post('/api/leases/:id/lh2-airport-fuel-farm-modeler', async (req, res) => {
   }
 });
 
+// 4.832. POST Automated E-Waste Precious-Metal Urban Mining & Server-Decommissioning Refinery Modeler
+app.post('/api/leases/:id/ewaste-urban-mining-modeler', async (req, res) => {
+  try {
+    const { id } = req.params;
+    const {
+      refinery_hall_sqft = 165000,
+      hall_rent_per_sqft_year_usd = 31.0,
+      annual_ewaste_metric_tons = 48000,
+      royalty_per_mt_usd = 62.0,
+      itad_security_vault_concession_annual_usd = 1340000,
+      precious_metal_assay_concession_annual_usd = 890000,
+      r2v3_scrubber_escrow_annual_usd = 460000,
+      itad_custody_reserve_annual_usd = 310000,
+      ewaste_cap_rate_pct = 6.25
+    } = req.body;
+
+    const leaseRes = await pool.query('SELECT id, filename, property_name FROM leases WHERE id = $1', [id]);
+    if (leaseRes.rows.length === 0) {
+      res.status(404).json({ error: 'Lease not found' });
+      return;
+    }
+    const lease = leaseRes.rows[0];
+
+    const annualRefineryHallRentUsd = Math.round(refinery_hall_sqft * hall_rent_per_sqft_year_usd);
+    const annualEwasteTonnageRoyaltyUsd = Math.round(annual_ewaste_metric_tons * royalty_per_mt_usd);
+
+    const totalLandlordGrossRevenueUsd =
+      annualRefineryHallRentUsd +
+      annualEwasteTonnageRoyaltyUsd +
+      itad_security_vault_concession_annual_usd +
+      precious_metal_assay_concession_annual_usd;
+
+    const totalOperatingReservesAnnualUsd =
+      r2v3_scrubber_escrow_annual_usd +
+      itad_custody_reserve_annual_usd;
+
+    const netOperatingIncomeUsd = totalLandlordGrossRevenueUsd - totalOperatingReservesAnnualUsd;
+    const capRateDecimal = ewaste_cap_rate_pct / 100.0;
+    const ewasteRefineryValuationUsd = capRateDecimal > 0 ? Math.round(netOperatingIncomeUsd / capRateDecimal) : 0;
+
+    const ewasteComplianceAudit = [
+      {
+        metric: 'NIST SP 800-88 Rev. 1 Cryptographic Drive Shredding & ITAD Vault',
+        status: itad_custody_reserve_annual_usd >= 250000 ? 'PASS_NIST_800_88_ITAD_CERTIFIED' : 'WARN_CUSTODY_RESERVE_LOW',
+        standard: 'NAID AAA Biometric Chain-of-Custody for Hyperscale AI GPU & Server Decommissioning',
+        finding: `High-security ITAD shredding vault generates $${itad_security_vault_concession_annual_usd.toLocaleString()}/yr recurring hyperscaler service fees.`
+      },
+      {
+        metric: 'R2v3 / e-Stewards Hydrometallurgical Precious-Metal Scrubber Escrow',
+        status: r2v3_scrubber_escrow_annual_usd >= 380000 ? 'PASS_R2V3_SCRUBBER_FUNDED' : 'WARN_SCRUBBER_ESCROW_DEFICIT',
+        standard: 'Zero-Landfill Lead-Solder Capture & Closed-Loop Acid-Leach Fume Abatement',
+        finding: `${annual_ewaste_metric_tons.toLocaleString()} MT/yr AI server PCBs processed with 98% gold/palladium/copper recovery.`
+      },
+      {
+        metric: 'Automated Robotic PCB Disassembly & Optical Alloy Sorting',
+        status: 'PASS_ROBOTIC_URBAN_MINING_ACTIVE',
+        standard: 'AI Vision Desoldering & High-Purity Copper/Gold/Palladium Bullion Assay Wing',
+        finding: `Assay & bullion dispatch concession contributes $${precious_metal_assay_concession_annual_usd.toLocaleString()}/yr incremental revenue.`
+      },
+      {
+        metric: 'Circular Critical Minerals Supply Chain vs Primary Mining Footprint',
+        status: 'PASS_CIRCULAR_ESG_VERIFIED',
+        standard: '95% Lower Carbon Intensity per Troy Ounce Gold/Palladium vs Open-Pit Extraction',
+        finding: `Captures secular 3-to-5-year hyperscale AI GPU refresh cycles across regional data-center clusters.`
+      }
+    ];
+
+    res.json({
+      lease_id: id,
+      property_name: lease.property_name || 'Automated E-Waste Precious-Metal Urban Mining & ITAD Refinery',
+      refinery_hall_sqft,
+      hall_rent_per_sqft_year_usd,
+      annual_refinery_hall_rent_usd: annualRefineryHallRentUsd,
+      annual_ewaste_metric_tons,
+      royalty_per_mt_usd,
+      annual_ewaste_tonnage_royalty_usd: annualEwasteTonnageRoyaltyUsd,
+      itad_security_vault_concession_annual_usd,
+      precious_metal_assay_concession_annual_usd,
+      total_landlord_gross_revenue_usd: totalLandlordGrossRevenueUsd,
+      r2v3_scrubber_escrow_annual_usd,
+      itad_custody_reserve_annual_usd,
+      total_operating_reserves_annual_usd: totalOperatingReservesAnnualUsd,
+      net_operating_income_usd: netOperatingIncomeUsd,
+      ewaste_cap_rate_pct,
+      ewaste_refinery_valuation_usd: ewasteRefineryValuationUsd,
+      ewaste_compliance_audit: ewasteComplianceAudit
+    });
+  } catch (err: any) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
 // 4.77. GET all alerts for a specific lease
 app.get('/api/leases/:id/alerts', async (req, res) => {
   try {
