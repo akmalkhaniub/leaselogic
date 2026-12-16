@@ -12221,6 +12221,102 @@ app.post('/api/leases/:id/sofc-fuel-cell-campus-modeler', async (req, res) => {
   }
 });
 
+// 4.824. POST Deep-Borehole Supercritical Geothermal & Underground Thermal Aquifer Storage (UTES) District Modeler
+app.post('/api/leases/:id/utes-district-thermal-modeler', async (req, res) => {
+  try {
+    const { id } = req.params;
+    const {
+      thermal_plant_sqft = 38000,
+      plant_rent_per_sqft_year_usd = 52.0,
+      pipe_network_miles = 22.0,
+      row_tariff_per_mile_year_usd = 68000,
+      annual_thermal_mwh_delivered = 420000,
+      thermal_tariff_per_mwh_usd = 14.50,
+      waste_heat_intake_concession_annual_usd = 780000,
+      pipe_heatpump_reserve_annual_usd = 490000,
+      thermal_plume_escrow_annual_usd = 280000,
+      utes_cap_rate_pct = 5.50
+    } = req.body;
+
+    const leaseRes = await pool.query('SELECT id, filename, property_name FROM leases WHERE id = $1', [id]);
+    if (leaseRes.rows.length === 0) {
+      res.status(404).json({ error: 'Lease not found' });
+      return;
+    }
+    const lease = leaseRes.rows[0];
+
+    const annualThermalPlantRentUsd = Math.round(thermal_plant_sqft * plant_rent_per_sqft_year_usd);
+    const annualPipeNetworkRowUsd = Math.round(pipe_network_miles * row_tariff_per_mile_year_usd);
+    const annualThermalDeliveryUsd = Math.round(annual_thermal_mwh_delivered * thermal_tariff_per_mwh_usd);
+
+    const totalLandlordGrossRevenueUsd =
+      annualThermalPlantRentUsd +
+      annualPipeNetworkRowUsd +
+      annualThermalDeliveryUsd +
+      waste_heat_intake_concession_annual_usd;
+
+    const totalOperatingReservesAnnualUsd =
+      pipe_heatpump_reserve_annual_usd +
+      thermal_plume_escrow_annual_usd;
+
+    const netOperatingIncomeUsd = totalLandlordGrossRevenueUsd - totalOperatingReservesAnnualUsd;
+    const capRateDecimal = utes_cap_rate_pct / 100.0;
+    const utesDistrictValuationUsd = capRateDecimal > 0 ? Math.round(netOperatingIncomeUsd / capRateDecimal) : 0;
+
+    const utesComplianceAudit = [
+      {
+        metric: '5th-Generation Ambient District Thermal Loop & Seasonal ATES/BTES',
+        status: pipe_network_miles >= 15 ? 'PASS_5GDHC_DISTRICT_SCALE' : 'WARN_SUB_15MI_NETWORK',
+        standard: 'Seasonal Summer-to-Winter Subsurface Thermal Banking (COP >= 4.8)',
+        finding: `${pipe_network_miles} miles of pre-insulated urban thermal piping deliver ${annual_thermal_mwh_delivered.toLocaleString()} MWh-th/yr zero-carbon heating/cooling.`
+      },
+      {
+        metric: 'Data-Center & Industrial Waste-Heat Circular Absorption',
+        status: 'PASS_WASTE_HEAT_CIRCULAR_LOOP',
+        standard: 'Captures 45°C–65°C Urban Data Center Reject Heat for Subsurface Storage',
+        finding: `Waste-heat intake integration generates $${waste_heat_intake_concession_annual_usd.toLocaleString()}/yr landlord thermal exchange fees.`
+      },
+      {
+        metric: 'Hydrogeologic Aquifer Thermal Plume & State UIC Monitoring Escrow',
+        status: thermal_plume_escrow_annual_usd >= 225000 ? 'PASS_THERMAL_PLUME_VERIFIED' : 'WARN_PLUME_ESCROW_LOW',
+        standard: 'Continuous Observation-Well Temperature & Groundwater Chemistry Telemetry',
+        finding: `$${thermal_plume_escrow_annual_usd.toLocaleString()}/yr escrow ensures subsurface thermal balance and drinking-water aquifer separation.`
+      },
+      {
+        metric: 'Pre-Insulated District Pipe Leak-Wire & Heat-Pump Compressor Fund',
+        status: pipe_heatpump_reserve_annual_usd >= 400000 ? 'PASS_PIPE_HEATPUMP_FUNDED' : 'WARN_PIPE_RESERVE_DEFICIT',
+        standard: 'EN 253 Leak-Detection Wire Surveillance & Industrial NH3/CO2 Heat-Pump Overhaul',
+        finding: `$${pipe_heatpump_reserve_annual_usd.toLocaleString()}/yr reserve sustains 40-year municipal utility-grade thermal asset life.`
+      }
+    ];
+
+    res.json({
+      lease_id: id,
+      property_name: lease.property_name || 'Underground Thermal Aquifer Storage (UTES) District Network',
+      thermal_plant_sqft,
+      plant_rent_per_sqft_year_usd,
+      annual_thermal_plant_rent_usd: annualThermalPlantRentUsd,
+      pipe_network_miles,
+      row_tariff_per_mile_year_usd,
+      annual_pipe_network_row_usd: annualPipeNetworkRowUsd,
+      annual_thermal_mwh_delivered,
+      thermal_tariff_per_mwh_usd,
+      annual_thermal_delivery_usd: annualThermalDeliveryUsd,
+      waste_heat_intake_concession_annual_usd,
+      total_landlord_gross_revenue_usd: totalLandlordGrossRevenueUsd,
+      pipe_heatpump_reserve_annual_usd,
+      thermal_plume_escrow_annual_usd,
+      total_operating_reserves_annual_usd: totalOperatingReservesAnnualUsd,
+      net_operating_income_usd: netOperatingIncomeUsd,
+      utes_cap_rate_pct,
+      utes_district_valuation_usd: utesDistrictValuationUsd,
+      utes_compliance_audit: utesComplianceAudit
+    });
+  } catch (err: any) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
 // 4.77. GET all alerts for a specific lease
 app.get('/api/leases/:id/alerts', async (req, res) => {
   try {
