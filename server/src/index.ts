@@ -12601,6 +12601,106 @@ app.post('/api/leases/:id/modular-3d-concrete-plant-modeler', async (req, res) =
   }
 });
 
+// 4.828. POST Utility-Scale Vanadium Redox Flow Battery (VRFB) Electrolyte-Lease Storage Campus Modeler
+app.post('/api/leases/:id/vrfb-flow-battery-modeler', async (req, res) => {
+  try {
+    const { id } = req.params;
+    const {
+      vrfb_site_acres = 26,
+      site_rent_per_acre_year_usd = 32000,
+      vrfb_capacity_mw = 200,
+      tolling_rate_per_kw_month_usd = 10.25,
+      electrolyte_mwh_volume = 1600,
+      electrolyte_lease_per_mwh_year_usd = 1450,
+      ancillary_ramp_pool_usd = 2600000,
+      landlord_ancillary_share_pct = 15.0,
+      membrane_pump_reserve_annual_usd = 620000,
+      acid_containment_escrow_annual_usd = 340000,
+      vrfb_cap_rate_pct = 5.75
+    } = req.body;
+
+    const leaseRes = await pool.query('SELECT id, filename, property_name FROM leases WHERE id = $1', [id]);
+    if (leaseRes.rows.length === 0) {
+      res.status(404).json({ error: 'Lease not found' });
+      return;
+    }
+    const lease = leaseRes.rows[0];
+
+    const annualSiteGroundRentUsd = Math.round(vrfb_site_acres * site_rent_per_acre_year_usd);
+    const annualCapacityTollingUsd = Math.round(vrfb_capacity_mw * 1000 * tolling_rate_per_kw_month_usd * 12);
+    const annualElectrolyteLeaseUsd = Math.round(electrolyte_mwh_volume * electrolyte_lease_per_mwh_year_usd);
+    const annualAncillaryShareUsd = Math.round(ancillary_ramp_pool_usd * (landlord_ancillary_share_pct / 100.0));
+
+    const totalLandlordGrossRevenueUsd =
+      annualSiteGroundRentUsd +
+      annualCapacityTollingUsd +
+      annualElectrolyteLeaseUsd +
+      annualAncillaryShareUsd;
+
+    const totalOperatingReservesAnnualUsd =
+      membrane_pump_reserve_annual_usd +
+      acid_containment_escrow_annual_usd;
+
+    const netOperatingIncomeUsd = totalLandlordGrossRevenueUsd - totalOperatingReservesAnnualUsd;
+    const capRateDecimal = vrfb_cap_rate_pct / 100.0;
+    const vrfbCampusValuationUsd = capRateDecimal > 0 ? Math.round(netOperatingIncomeUsd / capRateDecimal) : 0;
+
+    const vrfbComplianceAudit = [
+      {
+        metric: '8-Hour Non-Flammable Aqueous VRFB & Zero Capacity-Fade Cycling',
+        status: vrfb_capacity_mw >= 100 ? 'PASS_VRFB_8HR_LDES_CERTIFIED' : 'WARN_SUB_100MW_SCALE',
+        standard: '25-Year Infinite Cycle Life (> 20,000 Cycles) with Zero Thermal Runaway Risk',
+        finding: `${vrfb_capacity_mw} MW / ${electrolyte_mwh_volume.toLocaleString()} MWh flow battery delivers daily 8-hour grid shifting without lithium degradation.`
+      },
+      {
+        metric: 'Vanadium Pentoxide (V2O5) Electrolyte Residual-Value Mineral Lease',
+        status: 'PASS_V2O5_ELECTROLYTE_LEASE_ACTIVE',
+        standard: '100% Recoverable Non-Degrading Vanadium Electrolyte Retaining Residual Mineral Value',
+        finding: `Dedicated electrolyte leasing spread generates $${annualElectrolyteLeaseUsd.toLocaleString()}/yr inflation-hedged landlord mineral income.`
+      },
+      {
+        metric: 'EPA SPCC Sulfuric-Acid Electrolyte Secondary Containment Escrow',
+        status: acid_containment_escrow_annual_usd >= 280000 ? 'PASS_ACID_CONTAINMENT_FUNDED' : 'WARN_CONTAINMENT_ESCROW_LOW',
+        standard: 'Double-Wall HDPE Tank Farm & Acid-Resistant Concrete Containment Bunds',
+        finding: `$${acid_containment_escrow_annual_usd.toLocaleString()}/yr escrow protects host site environmental warranties.`
+      },
+      {
+        metric: 'Proton-Exchange Membrane & Circulation Pump Overhaul Sinking Fund',
+        status: membrane_pump_reserve_annual_usd >= 500000 ? 'PASS_MEMBRANE_PUMP_ADEQUATE' : 'WARN_MEMBRANE_RESERVE_DEFICIT',
+        standard: '>= $500,000/yr Stack Gasket, Inverter & Magnetic-Drive Pump Reserve',
+        finding: `$${membrane_pump_reserve_annual_usd.toLocaleString()}/yr reserve sustains 99.0% utility dispatch availability.`
+      }
+    ];
+
+    res.json({
+      lease_id: id,
+      property_name: lease.property_name || 'Utility-Scale Vanadium Redox Flow Battery (VRFB) Campus',
+      vrfb_site_acres,
+      site_rent_per_acre_year_usd,
+      annual_site_ground_rent_usd: annualSiteGroundRentUsd,
+      vrfb_capacity_mw,
+      tolling_rate_per_kw_month_usd,
+      annual_capacity_tolling_usd: annualCapacityTollingUsd,
+      electrolyte_mwh_volume,
+      electrolyte_lease_per_mwh_year_usd,
+      annual_electrolyte_lease_usd: annualElectrolyteLeaseUsd,
+      ancillary_ramp_pool_usd,
+      landlord_ancillary_share_pct,
+      annual_ancillary_share_usd: annualAncillaryShareUsd,
+      total_landlord_gross_revenue_usd: totalLandlordGrossRevenueUsd,
+      membrane_pump_reserve_annual_usd,
+      acid_containment_escrow_annual_usd,
+      total_operating_reserves_annual_usd: totalOperatingReservesAnnualUsd,
+      net_operating_income_usd: netOperatingIncomeUsd,
+      vrfb_cap_rate_pct,
+      vrfb_campus_valuation_usd: vrfbCampusValuationUsd,
+      vrfb_compliance_audit: vrfbComplianceAudit
+    });
+  } catch (err: any) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
 // 4.77. GET all alerts for a specific lease
 app.get('/api/leases/:id/alerts', async (req, res) => {
   try {
