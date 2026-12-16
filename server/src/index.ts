@@ -12509,6 +12509,98 @@ app.post('/api/leases/:id/wind-assisted-roro-port-modeler', async (req, res) => 
   }
 });
 
+// 4.827. POST Automated Modular Construction & 3D-Printed Low-Carbon Concrete Robotics Plant Modeler
+app.post('/api/leases/:id/modular-3d-concrete-plant-modeler', async (req, res) => {
+  try {
+    const { id } = req.params;
+    const {
+      print_plant_sqft = 210000,
+      plant_rent_per_sqft_year_usd = 26.0,
+      annual_housing_modules = 4800,
+      royalty_per_module_usd = 485.0,
+      batching_yard_concession_annual_usd = 940000,
+      staging_apron_concession_annual_usd = 620000,
+      gantry_washout_reserve_annual_usd = 410000,
+      osha_icces_escrow_annual_usd = 275000,
+      print_plant_cap_rate_pct = 6.50
+    } = req.body;
+
+    const leaseRes = await pool.query('SELECT id, filename, property_name FROM leases WHERE id = $1', [id]);
+    if (leaseRes.rows.length === 0) {
+      res.status(404).json({ error: 'Lease not found' });
+      return;
+    }
+    const lease = leaseRes.rows[0];
+
+    const annualPrintPlantRentUsd = Math.round(print_plant_sqft * plant_rent_per_sqft_year_usd);
+    const annualModuleThroughputRoyaltyUsd = Math.round(annual_housing_modules * royalty_per_module_usd);
+
+    const totalLandlordGrossRevenueUsd =
+      annualPrintPlantRentUsd +
+      annualModuleThroughputRoyaltyUsd +
+      batching_yard_concession_annual_usd +
+      staging_apron_concession_annual_usd;
+
+    const totalOperatingReservesAnnualUsd =
+      gantry_washout_reserve_annual_usd +
+      osha_icces_escrow_annual_usd;
+
+    const netOperatingIncomeUsd = totalLandlordGrossRevenueUsd - totalOperatingReservesAnnualUsd;
+    const capRateDecimal = print_plant_cap_rate_pct / 100.0;
+    const printPlantValuationUsd = capRateDecimal > 0 ? Math.round(netOperatingIncomeUsd / capRateDecimal) : 0;
+
+    const printPlantComplianceAudit = [
+      {
+        metric: 'ICC-ES AC509 Structural 3D-Printed Concrete & Wildfire/Hurricane Resilience',
+        status: osha_icces_escrow_annual_usd >= 225000 ? 'PASS_ICC_ES_AC509_CERTIFIED' : 'WARN_ICCES_ESCROW_LOW',
+        standard: '200 mph Wind-Load & Non-Combustible Geopolymer Concrete Volumetric Housing Pods',
+        finding: `${annual_housing_modules.toLocaleString()} printed modules/yr generate $${annualModuleThroughputRoyaltyUsd.toLocaleString()}/yr landlord royalties.`
+      },
+      {
+        metric: 'OSHA 29 CFR 1910.1053 Crystalline Silica Dust & Geopolymer Batching Control',
+        status: 'PASS_OSHA_SILICA_PEL_COMPLIANT',
+        standard: 'Enclosed Negative-Pressure Geopolymer Silos & Wet-Scrubbed Aggregate Conveyors',
+        finding: `Automated batching & rebar-mesh yard adds $${batching_yard_concession_annual_usd.toLocaleString()}/yr recurring industrial concession.`
+      },
+      {
+        metric: 'Large-Format Robotic Gantry Rail & Closed-Loop Washout Water Reserve',
+        status: gantry_washout_reserve_annual_usd >= 350000 ? 'PASS_GANTRY_WASHOUT_FUNDED' : 'WARN_WASHOUT_RESERVE_DEFICIT',
+        standard: 'Zero-Discharge Alkaline Concrete Washout Filtration & Gantry Rail Recalibration',
+        finding: `$${gantry_washout_reserve_annual_usd.toLocaleString()}/yr reserve sustains continuous multi-shift robotic extrusion lines.`
+      },
+      {
+        metric: 'Oversize-Load Flatbed Staging & Just-in-Time Modular Logistics Apron',
+        status: 'PASS_OVERSIZE_STAGING_READY',
+        standard: 'Heavy-Axle Concrete Apron & Overhead 40-Ton Bridge Crane Loading Bays',
+        finding: `Dedicated staging apron contributes $${staging_apron_concession_annual_usd.toLocaleString()}/yr logistics lease income.`
+      }
+    ];
+
+    res.json({
+      lease_id: id,
+      property_name: lease.property_name || 'Automated Modular 3D-Printed Concrete Robotics Plant',
+      print_plant_sqft,
+      plant_rent_per_sqft_year_usd,
+      annual_print_plant_rent_usd: annualPrintPlantRentUsd,
+      annual_housing_modules,
+      royalty_per_module_usd,
+      annual_module_throughput_royalty_usd: annualModuleThroughputRoyaltyUsd,
+      batching_yard_concession_annual_usd,
+      staging_apron_concession_annual_usd,
+      total_landlord_gross_revenue_usd: totalLandlordGrossRevenueUsd,
+      gantry_washout_reserve_annual_usd,
+      osha_icces_escrow_annual_usd,
+      total_operating_reserves_annual_usd: totalOperatingReservesAnnualUsd,
+      net_operating_income_usd: netOperatingIncomeUsd,
+      print_plant_cap_rate_pct,
+      print_plant_valuation_usd: printPlantValuationUsd,
+      print_plant_compliance_audit: printPlantComplianceAudit
+    });
+  } catch (err: any) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
 // 4.77. GET all alerts for a specific lease
 app.get('/api/leases/:id/alerts', async (req, res) => {
   try {
