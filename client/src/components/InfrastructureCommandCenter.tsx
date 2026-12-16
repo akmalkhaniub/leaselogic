@@ -83,6 +83,8 @@ export const MODULE_REGISTRY: ModuleRegistryItem[] = [
   { id: 'iron_air_storage', label: '⚡ Iron-Air 100-Hr LDES', category: 'Energy & Cleantech', keywords: 'iron air 100 hour multi day ldes coal substation ferc electrolyte' },
   { id: 'synchronous_condenser', label: '⚡ Synchronous Condenser', category: 'Energy & Cleantech', keywords: 'syncon statcom flywheel inertia nerc ibr gis short circuit' },
   { id: 'direct_ocean_capture', label: '🌿 Direct Ocean Capture', category: 'Energy & Cleantech', keywords: 'doc marine cdr alkalinity electrodialysis seawater co2 noaa' },
+  { id: 'sofc_fuel_cell_campus', label: '⚡ SOFC Fuel Cell Microgrid', category: 'Energy & Cleantech', keywords: 'solid oxide fuel cell chp behind the meter nfpa 853 biogas h2' },
+  { id: 'utes_district_thermal', label: '🔥 UTES District Thermal', category: 'Energy & Cleantech', keywords: 'aquifer thermal storage ates btes 5gdhc waste heat district heating' },
 
   // Deep-Tech & Bio
   { id: 'datacenter_pue', label: '🛰️ Data Center PUE', category: 'Deep-Tech & Bio', keywords: 'colocation mw ups cooling' },
@@ -103,6 +105,7 @@ export const MODULE_REGISTRY: ModuleRegistryItem[] = [
   { id: 'sic_gan_power_fab', label: '⚡ SiC & GaN Power Fab', category: 'Deep-Tech & Bio', keywords: 'silicon carbide gallium nitride epitaxy 200mm boule nfpa 318 chips 48d' },
   { id: 'orbital_reentry_port', label: '🛰️ Orbital Re-Entry Port', category: 'Deep-Tech & Bio', keywords: 'capsule recovery space manufacturing faa 450 tps microgravity pharma' },
   { id: 'neural_implant_foundry', label: '🧠 Neural Implant Foundry', category: 'Deep-Tech & Bio', keywords: 'neural interface medical photonics fda class iii iso 13485 mems hermetic' },
+  { id: 'solid_state_battery_fab', label: '🏭 Solid-State Battery Fab', category: 'Deep-Tech & Bio', keywords: 'ssb dry room electrode sulfide h2s 45x gigafactory formation' },
 
   // Mobility & Subsea
   { id: 'industrial_logistics', label: '📦 Industrial Logistics', category: 'Mobility & Subsea', keywords: 'warehouse dock clear height' },
@@ -122,6 +125,7 @@ export const MODULE_REGISTRY: ModuleRegistryItem[] = [
   { id: 'bvlos_drone_nest', label: '🛰️ BVLOS Drone Nest Grid', category: 'Mobility & Subsea', keywords: 'drone delivery bvlos faa 108 135 diab radar utm rooftop' },
   { id: 'subsea_robotics_dockyard', label: '🌊 Subsea Robotics Dockyard', category: 'Mobility & Subsea', keywords: 'auv rov usv hyperbaric roc offshore inspection dockyard quay' },
   { id: 'underground_freight_tunnel', label: '🚄 Underground Freight Tunnel', category: 'Mobility & Subsea', keywords: 'subsurface freight tunnel pallet bogie portal nfpa 502 fiber duct' },
+  { id: 'wind_assisted_roro_port', label: '🚢 Rotor-Sail Ro-Ro Port', category: 'Mobility & Subsea', keywords: 'short sea roro flettner rotor sail linkspan ceu ev methanol' },
 
   // Real Assets & Ops
   { id: 'spatial', label: '📍 Spatial', category: 'Real Assets & Ops', keywords: 'floorplan map occupancy' },
@@ -145,7 +149,8 @@ export const MODULE_REGISTRY: ModuleRegistryItem[] = [
   { id: 'green_cement_kiln', label: '🧱 Green Cement & LC3 Kiln', category: 'Real Assets & Ops', keywords: 'electrochemical cement lc3 astm c1157 45q mineralization neshap' },
   { id: 'ras_aquaculture_campus', label: '🐟 Land-Based RAS Campus', category: 'Real Assets & Ops', keywords: 'recirculating aquaculture salmon mbbr biofilter npdes haccp' },
   { id: 'chemical_plastics_refinery', label: '♻️ Circular Plastics Refinery', category: 'Real Assets & Ops', keywords: 'depolymerization circular naphtha rpet iscc plus mrf rto recycling' },
-  { id: 'mass_timber_clt_fab', label: '🏙️ Mass-Timber CLT Fab', category: 'Real Assets & Ops', keywords: 'cross laminated timber clt prg 320 cnc prefab fsc nfpa 664' }
+  { id: 'mass_timber_clt_fab', label: '🏙️ Mass-Timber CLT Fab', category: 'Real Assets & Ops', keywords: 'cross laminated timber clt prg 320 cnc prefab fsc nfpa 664' },
+  { id: 'modular_3d_concrete_plant', label: '🏭 3D Concrete Print Plant', category: 'Real Assets & Ops', keywords: '3d printed concrete modular housing geopolymer gantry icc-es ac509' }
 ];
 
 export const MODULE_CATEGORIES: ModuleCategory[] = [
