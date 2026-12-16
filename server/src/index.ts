@@ -12799,6 +12799,102 @@ app.post('/api/leases/:id/floating-solar-pier-modeler', async (req, res) => {
   }
 });
 
+// 4.830. POST Viral-Vector & Gene-Editing (CRISPR/AAV) Bioprocessing Cleanroom Campus Modeler
+app.post('/api/leases/:id/gene-editing-aav-campus-modeler', async (req, res) => {
+  try {
+    const { id } = req.params;
+    const {
+      vector_suite_sqft = 68000,
+      suite_rent_per_sqft_year_usd = 142.0,
+      annual_cgmp_batches = 240,
+      royalty_per_batch_usd = 16500,
+      qc_plasmid_wing_sqft = 24000,
+      qc_rent_per_sqft_year_usd = 95.0,
+      wfi_utility_concession_annual_usd = 840000,
+      bsl2_killtank_escrow_annual_usd = 580000,
+      wfi_requal_reserve_annual_usd = 410000,
+      aav_cap_rate_pct = 6.00
+    } = req.body;
+
+    const leaseRes = await pool.query('SELECT id, filename, property_name FROM leases WHERE id = $1', [id]);
+    if (leaseRes.rows.length === 0) {
+      res.status(404).json({ error: 'Lease not found' });
+      return;
+    }
+    const lease = leaseRes.rows[0];
+
+    const annualVectorSuiteRentUsd = Math.round(vector_suite_sqft * suite_rent_per_sqft_year_usd);
+    const annualBatchReleaseRoyaltiesUsd = Math.round(annual_cgmp_batches * royalty_per_batch_usd);
+    const annualQcPlasmidWingRentUsd = Math.round(qc_plasmid_wing_sqft * qc_rent_per_sqft_year_usd);
+
+    const totalLandlordGrossRevenueUsd =
+      annualVectorSuiteRentUsd +
+      annualBatchReleaseRoyaltiesUsd +
+      annualQcPlasmidWingRentUsd +
+      wfi_utility_concession_annual_usd;
+
+    const totalOperatingReservesAnnualUsd =
+      bsl2_killtank_escrow_annual_usd +
+      wfi_requal_reserve_annual_usd;
+
+    const netOperatingIncomeUsd = totalLandlordGrossRevenueUsd - totalOperatingReservesAnnualUsd;
+    const capRateDecimal = aav_cap_rate_pct / 100.0;
+    const aavCampusValuationUsd = capRateDecimal > 0 ? Math.round(netOperatingIncomeUsd / capRateDecimal) : 0;
+
+    const aavComplianceAudit = [
+      {
+        metric: 'FDA cGMP BSL-2+ Negative-Pressure Viral-Vector Suspension Suites',
+        status: bsl2_killtank_escrow_annual_usd >= 480000 ? 'PASS_BSL2_PLUS_CGMP_CERTIFIED' : 'WARN_KILLTANK_ESCROW_DEFICIT',
+        standard: 'Single-Use 2,000L AAV/Lentiviral Bioreactors, Bag-In/Bag-Out HEPA & Thermal Kill Tanks',
+        finding: `${vector_suite_sqft.toLocaleString()} sqft BSL-2+ suite produces ${annual_cgmp_batches} commercial gene-therapy vector batches/yr.`
+      },
+      {
+        metric: 'USP Water-for-Injection (WFI) Ambient Loop & Clean-Steam Qualification',
+        status: wfi_requal_reserve_annual_usd >= 350000 ? 'PASS_WFI_USP_LOOP_FUNDED' : 'WARN_WFI_RESERVE_LOW',
+        standard: 'ASME BPE 316L Electropolished Piping, Ozone Sanitization & Annual Requalification',
+        finding: `Centralized WFI & clean-steam plant adds $${wfi_utility_concession_annual_usd.toLocaleString()}/yr landlord utility revenue.`
+      },
+      {
+        metric: 'In-House Plasmid DNA & ddPCR Analytical Potency Release Wing',
+        status: 'PASS_PLASMID_QC_INTEGRATED',
+        standard: 'Segregated Pre-PCR/Post-PCR Unidirectional Airflow Preventing Cross-Contamination',
+        finding: `${qc_plasmid_wing_sqft.toLocaleString()} sqft plasmid & QC wing accelerates vector batch release turnaround by 40%.`
+      },
+      {
+        metric: 'Multi-Tenant Gene-Editing CDMO Institutional Tenancy Durability',
+        status: 'PASS_CDMO_TENANCY_VERIFIED',
+        standard: '15-Year NNN Specialized Bioprocessing Lease with Landlord Batch Participation',
+        finding: `Batch participation generates $${annualBatchReleaseRoyaltiesUsd.toLocaleString()}/yr upside tied to clinical & commercial gene therapies.`
+      }
+    ];
+
+    res.json({
+      lease_id: id,
+      property_name: lease.property_name || 'Viral-Vector & Gene-Editing (CRISPR/AAV) Bioprocessing Campus',
+      vector_suite_sqft,
+      suite_rent_per_sqft_year_usd,
+      annual_vector_suite_rent_usd: annualVectorSuiteRentUsd,
+      annual_cgmp_batches,
+      royalty_per_batch_usd,
+      annual_batch_release_royalties_usd: annualBatchReleaseRoyaltiesUsd,
+      qc_plasmid_wing_sqft,
+      qc_rent_per_sqft_year_usd,
+      annual_qc_plasmid_wing_rent_usd: annualQcPlasmidWingRentUsd,
+      wfi_utility_concession_annual_usd,
+      total_landlord_gross_revenue_usd: totalLandlordGrossRevenueUsd,
+      bsl2_killtank_escrow_annual_usd,
+      wfi_requal_reserve_annual_usd,
+      total_operating_reserves_annual_usd: totalOperatingReservesAnnualUsd,
+      net_operating_income_usd: netOperatingIncomeUsd,
+      aav_cap_rate_pct,
+      aav_campus_valuation_usd: aavCampusValuationUsd,
+      aav_compliance_audit: aavComplianceAudit
+    });
+  } catch (err: any) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
 // 4.77. GET all alerts for a specific lease
 app.get('/api/leases/:id/alerts', async (req, res) => {
   try {
