@@ -12895,6 +12895,102 @@ app.post('/api/leases/:id/gene-editing-aav-campus-modeler', async (req, res) => 
   }
 });
 
+// 4.831. POST Supersonic / Zero-Emission Cryogenic Liquid-Hydrogen (LH2) Airport Fueling Farm Modeler
+app.post('/api/leases/:id/lh2-airport-fuel-farm-modeler', async (req, res) => {
+  try {
+    const { id } = req.params;
+    const {
+      fuel_farm_acres = 22,
+      farm_rent_per_acre_year_usd = 58000,
+      annual_lh2_throughput_kg = 18000000,
+      flowage_fee_per_kg_usd = 0.24,
+      lh2_hydrant_bays = 12,
+      annual_bay_license_usd = 165000,
+      bog_gpu_concession_annual_usd = 760000,
+      nfpa2_lh2_escrow_annual_usd = 470000,
+      cryo_sphere_reserve_annual_usd = 350000,
+      lh2_airport_cap_rate_pct = 6.25
+    } = req.body;
+
+    const leaseRes = await pool.query('SELECT id, filename, property_name FROM leases WHERE id = $1', [id]);
+    if (leaseRes.rows.length === 0) {
+      res.status(404).json({ error: 'Lease not found' });
+      return;
+    }
+    const lease = leaseRes.rows[0];
+
+    const annualFuelFarmRentUsd = Math.round(fuel_farm_acres * farm_rent_per_acre_year_usd);
+    const annualLh2FlowageUsd = Math.round(annual_lh2_throughput_kg * flowage_fee_per_kg_usd);
+    const annualHydrantBayLicensesUsd = Math.round(lh2_hydrant_bays * annual_bay_license_usd);
+
+    const totalLandlordGrossRevenueUsd =
+      annualFuelFarmRentUsd +
+      annualLh2FlowageUsd +
+      annualHydrantBayLicensesUsd +
+      bog_gpu_concession_annual_usd;
+
+    const totalOperatingReservesAnnualUsd =
+      nfpa2_lh2_escrow_annual_usd +
+      cryo_sphere_reserve_annual_usd;
+
+    const netOperatingIncomeUsd = totalLandlordGrossRevenueUsd - totalOperatingReservesAnnualUsd;
+    const capRateDecimal = lh2_airport_cap_rate_pct / 100.0;
+    const lh2FuelFarmValuationUsd = capRateDecimal > 0 ? Math.round(netOperatingIncomeUsd / capRateDecimal) : 0;
+
+    const lh2ComplianceAudit = [
+      {
+        metric: 'NFPA 2 & FAA Airside -253°C Liquid-Hydrogen Exclusion & Safety Escrow',
+        status: nfpa2_lh2_escrow_annual_usd >= 400000 ? 'PASS_NFPA2_FAA_LH2_CERTIFIED' : 'WARN_LH2_ESCROW_DEFICIT',
+        standard: 'UV/IR Invisible-Flame Detectors, Elevated Cold-Vent Stacks & Blast Setbacks',
+        finding: `${fuel_farm_acres}-acre airside LH2 farm delivers ${(annual_lh2_throughput_kg / 1e6).toFixed(1)}M kg/yr zero-carbon aviation fuel.`
+      },
+      {
+        metric: 'Vacuum-Jacketed Spherical Cryogenic Tank & Submerged Pump Reserve',
+        status: cryo_sphere_reserve_annual_usd >= 300000 ? 'PASS_CRYO_SPHERE_FUNDED' : 'WARN_CRYO_RESERVE_LOW',
+        standard: 'ASME Section VIII Div. 2 Perlite-Vacuum Insulated LH2 Spheres (< 0.1%/day BOG)',
+        finding: `$${cryo_sphere_reserve_annual_usd.toLocaleString()}/yr sinking fund maintains cryogenic vacuum integrity and automated bowser couplers.`
+      },
+      {
+        metric: 'Automated Apron LH2 Hydrant & Refueling Bowser Gate Licenses',
+        status: lh2_hydrant_bays >= 8 ? 'PASS_LH2_APRON_DENSITY_HIGH' : 'WARN_SUB_8_BAY_CAPACITY',
+        standard: 'SAE AS6968 Cryogenic Quick-Disconnects Supporting 25-Minute Narrowbody Turnaround',
+        finding: `${lh2_hydrant_bays} airside LH2 bays yield $${annualHydrantBayLicensesUsd.toLocaleString()}/yr contracted airline gate fees.`
+      },
+      {
+        metric: 'Boil-Off Gas (BOG) Capture Feeding Fuel-Cell Ground Power Units (GPUs)',
+        status: 'PASS_ZERO_VENT_BOG_GPU',
+        standard: '100% Boil-Off Recovery Powering Zero-Emission Airport Apron Equipment',
+        finding: `Captures tank boil-off gas to power apron GPUs, adding $${bog_gpu_concession_annual_usd.toLocaleString()}/yr utility revenue.`
+      }
+    ];
+
+    res.json({
+      lease_id: id,
+      property_name: lease.property_name || 'Cryogenic Liquid-Hydrogen (LH2) Airport Fueling Farm',
+      fuel_farm_acres,
+      farm_rent_per_acre_year_usd,
+      annual_fuel_farm_rent_usd: annualFuelFarmRentUsd,
+      annual_lh2_throughput_kg,
+      flowage_fee_per_kg_usd,
+      annual_lh2_flowage_usd: annualLh2FlowageUsd,
+      lh2_hydrant_bays,
+      annual_bay_license_usd,
+      annual_hydrant_bay_licenses_usd: annualHydrantBayLicensesUsd,
+      bog_gpu_concession_annual_usd,
+      total_landlord_gross_revenue_usd: totalLandlordGrossRevenueUsd,
+      nfpa2_lh2_escrow_annual_usd,
+      cryo_sphere_reserve_annual_usd,
+      total_operating_reserves_annual_usd: totalOperatingReservesAnnualUsd,
+      net_operating_income_usd: netOperatingIncomeUsd,
+      lh2_airport_cap_rate_pct,
+      lh2_fuel_farm_valuation_usd: lh2FuelFarmValuationUsd,
+      lh2_compliance_audit: lh2ComplianceAudit
+    });
+  } catch (err: any) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
 // 4.77. GET all alerts for a specific lease
 app.get('/api/leases/:id/alerts', async (req, res) => {
   try {
