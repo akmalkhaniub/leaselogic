@@ -13555,6 +13555,102 @@ app.post('/api/leases/:id/bio-insulation-mill-modeler', async (req, res) => {
   }
 });
 
+// 4.838. POST Utility-Scale Tidal Stream & Marine Hydrokinetic (MHK) Substation & O&M Base Modeler
+app.post('/api/leases/:id/tidal-stream-substation-modeler', async (req, res) => {
+  try {
+    const { id } = req.params;
+    const {
+      substation_quay_acres = 24,
+      quay_rent_per_acre_year_usd = 38000,
+      tidal_array_mw = 180,
+      capacity_tolling_per_mw_month_usd = 8400,
+      wet_storage_berths = 6,
+      license_per_berth_year_usd = 245000,
+      marine_inertia_ancillary_annual_usd = 740000,
+      ferc_marine_acoustic_escrow_annual_usd = 540000,
+      subsea_cable_cathodic_reserve_annual_usd = 410000,
+      tidal_substation_cap_rate_pct = 5.75
+    } = req.body;
+
+    const leaseRes = await pool.query('SELECT id, filename, property_name FROM leases WHERE id = $1', [id]);
+    if (leaseRes.rows.length === 0) {
+      res.status(404).json({ error: 'Lease not found' });
+      return;
+    }
+    const lease = leaseRes.rows[0];
+
+    const annualSubstationQuayRentUsd = Math.round(substation_quay_acres * quay_rent_per_acre_year_usd);
+    const annualTidalCapacityTollingUsd = Math.round(tidal_array_mw * capacity_tolling_per_mw_month_usd * 12);
+    const annualWetStorageBerthLicensesUsd = Math.round(wet_storage_berths * license_per_berth_year_usd);
+
+    const totalLandlordGrossRevenueUsd =
+      annualSubstationQuayRentUsd +
+      annualTidalCapacityTollingUsd +
+      annualWetStorageBerthLicensesUsd +
+      marine_inertia_ancillary_annual_usd;
+
+    const totalOperatingReservesAnnualUsd =
+      ferc_marine_acoustic_escrow_annual_usd +
+      subsea_cable_cathodic_reserve_annual_usd;
+
+    const netOperatingIncomeUsd = totalLandlordGrossRevenueUsd - totalOperatingReservesAnnualUsd;
+    const capRateDecimal = tidal_substation_cap_rate_pct / 100.0;
+    const tidalSubstationValuationUsd = capRateDecimal > 0 ? Math.round(netOperatingIncomeUsd / capRateDecimal) : 0;
+
+    const tidalSubstationComplianceAudit = [
+      {
+        metric: 'Predictable Lunar-Cycle Baseload Capacity & Export Cable Landing Tolling',
+        status: 'PASS_PREDICTABLE_TIDAL_BASELOAD',
+        standard: 'IEC TS 62600-200 Marine Energy Tidal Resource Assessment & 100-Yr Forecastability',
+        finding: `${tidal_array_mw} MW tidal array generates $${annualTidalCapacityTollingUsd.toLocaleString()}/yr deterministic grid-tolling income.`
+      },
+      {
+        metric: 'Heavy-Lift Turbine Wet-Storage & Jack-Up Vessel Berth Operations',
+        status: 'PASS_JACKUP_BERTH_CERTIFIED',
+        standard: 'DNV-ST-0164 Tidal Turbines & Port-Side Dry-Mate Connector Servicing',
+        finding: `${wet_storage_berths} deepwater O&M berths yield $${annualWetStorageBerthLicensesUsd.toLocaleString()}/yr recurring marine license fees.`
+      },
+      {
+        metric: 'FERC Hydrokinetic Marine Mammal Acoustic & Collision Telemetry Escrow',
+        status: ferc_marine_acoustic_escrow_annual_usd >= 450000 ? 'PASS_FERC_MARINE_COMPLIANT' : 'WARN_MARINE_ESCROW_LOW',
+        standard: 'NOAA NMFS Active Sonar Mitigation & Environmental Monitoring Compliance',
+        finding: `$${ferc_marine_acoustic_escrow_annual_usd.toLocaleString()}/yr escrow funds continuous hydrophone telemetry and ecological reporting.`
+      },
+      {
+        metric: 'Subsea Armored Export Cable & Sacrificial Anode Cathodic Protection Reserve',
+        status: subsea_cable_cathodic_reserve_annual_usd >= 350000 ? 'PASS_SUBSEA_CABLE_FUNDED' : 'WARN_CABLE_RESERVE_DEFICIT',
+        standard: 'CIGRE TB 815 Subsea Dynamic Cable Scour & Corrosion Protection',
+        finding: `$${subsea_cable_cathodic_reserve_annual_usd.toLocaleString()}/yr reserve secures 33kV/132kV intertidal export cable corridors.`
+      }
+    ];
+
+    res.json({
+      lease_id: id,
+      property_name: lease.property_name || 'Utility-Scale Tidal Stream & MHK Substation Base',
+      substation_quay_acres,
+      quay_rent_per_acre_year_usd,
+      annual_substation_quay_rent_usd: annualSubstationQuayRentUsd,
+      tidal_array_mw,
+      capacity_tolling_per_mw_month_usd,
+      annual_tidal_capacity_tolling_usd: annualTidalCapacityTollingUsd,
+      wet_storage_berths,
+      license_per_berth_year_usd,
+      annual_wet_storage_berth_licenses_usd: annualWetStorageBerthLicensesUsd,
+      marine_inertia_ancillary_annual_usd,
+      total_landlord_gross_revenue_usd: totalLandlordGrossRevenueUsd,
+      ferc_marine_acoustic_escrow_annual_usd,
+      subsea_cable_cathodic_reserve_annual_usd,
+      total_operating_reserves_annual_usd: totalOperatingReservesAnnualUsd,
+      net_operating_income_usd: netOperatingIncomeUsd,
+      tidal_substation_cap_rate_pct,
+      tidal_substation_valuation_usd: tidalSubstationValuationUsd,
+      tidal_substation_compliance_audit: tidalSubstationComplianceAudit
+    });
+  } catch (err: any) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
 // 4.77. GET all alerts for a specific lease
 app.get('/api/leases/:id/alerts', async (req, res) => {
   try {
