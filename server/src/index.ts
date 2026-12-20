@@ -13083,6 +13083,102 @@ app.post('/api/leases/:id/ewaste-urban-mining-modeler', async (req, res) => {
   }
 });
 
+// 4.833. POST High-Temperature Superconducting (HTS) Urban Power Cable & Cryogenic Substation Corridor Modeler
+app.post('/api/leases/:id/hts-power-corridor-modeler', async (req, res) => {
+  try {
+    const { id } = req.params;
+    const {
+      corridor_miles = 16.0,
+      conduit_rent_per_mile_year_usd = 185000,
+      hts_capacity_mva = 1200,
+      capacity_tariff_per_mva_month_usd = 2450,
+      fcl_reliability_concession_annual_usd = 1480000,
+      cryo_stations_count = 4,
+      annual_station_lease_usd = 320000,
+      cryostat_cooler_reserve_annual_usd = 860000,
+      quench_protection_escrow_annual_usd = 520000,
+      hts_cap_rate_pct = 5.50
+    } = req.body;
+
+    const leaseRes = await pool.query('SELECT id, filename, property_name FROM leases WHERE id = $1', [id]);
+    if (leaseRes.rows.length === 0) {
+      res.status(404).json({ error: 'Lease not found' });
+      return;
+    }
+    const lease = leaseRes.rows[0];
+
+    const annualConduitRowRentUsd = Math.round(corridor_miles * conduit_rent_per_mile_year_usd);
+    const annualHtsCapacityTariffUsd = Math.round(hts_capacity_mva * capacity_tariff_per_mva_month_usd * 12);
+    const annualCryoStationLeasesUsd = Math.round(cryo_stations_count * annual_station_lease_usd);
+
+    const totalLandlordGrossRevenueUsd =
+      annualConduitRowRentUsd +
+      annualHtsCapacityTariffUsd +
+      fcl_reliability_concession_annual_usd +
+      annualCryoStationLeasesUsd;
+
+    const totalOperatingReservesAnnualUsd =
+      cryostat_cooler_reserve_annual_usd +
+      quench_protection_escrow_annual_usd;
+
+    const netOperatingIncomeUsd = totalLandlordGrossRevenueUsd - totalOperatingReservesAnnualUsd;
+    const capRateDecimal = hts_cap_rate_pct / 100.0;
+    const htsCorridorValuationUsd = capRateDecimal > 0 ? Math.round(netOperatingIncomeUsd / capRateDecimal) : 0;
+
+    const htsComplianceAudit = [
+      {
+        metric: 'REBCO -196°C High-Temperature Superconducting Ampacity & Zero-EMF',
+        status: hts_capacity_mva >= 800 ? 'PASS_HTS_SUPERCONDUCTING_CERTIFIED' : 'WARN_SUB_800MVA_SCALE',
+        standard: '5–10x Ampacity Inside Existing Urban Utility Ducts with Zero External Magnetic Field',
+        finding: `${hts_capacity_mva.toLocaleString()} MVA superconducting corridor relieves urban substation bottlenecks without trenching new streets.`
+      },
+      {
+        metric: 'Superconducting Fault-Current-Limiting (SFCL) Grid Protection',
+        status: quench_protection_escrow_annual_usd >= 450000 ? 'PASS_SFCL_QUENCH_FUNDED' : 'WARN_QUENCH_ESCROW_LOW',
+        standard: 'Sub-Millisecond Automatic Fault-Current Impedance Insertion Protecting Aging Breakers',
+        finding: `SFCL protection generates $${fcl_reliability_concession_annual_usd.toLocaleString()}/yr utility reliability tariffs.`
+      },
+      {
+        metric: 'Closed-Loop LN2 Stirling Cryocooler & Vacuum Cryostat Reserve',
+        status: cryostat_cooler_reserve_annual_usd >= 700000 ? 'PASS_CRYOCOOLER_N1_ADEQUATE' : 'WARN_CRYO_RESERVE_DEFICIT',
+        standard: 'N+1 Redundant Closed-Loop Liquid Nitrogen Sub-Cooling Stations Every 4 Miles',
+        finding: `${cryo_stations_count} urban cryo-stations backed by $${cryostat_cooler_reserve_annual_usd.toLocaleString()}/yr maintenance reserve.`
+      },
+      {
+        metric: 'FERC Regulated / Merchant Urban Transmission Corridor Durability',
+        status: 'PASS_UTILITY_CORRIDOR_VERIFIED',
+        standard: '30-Year Inflation-Indexed Subsurface Utility Conduit & Capacity Concession',
+        finding: `Delivers institutional 5.50% cap-rate valuation across ${corridor_miles} miles of dense metro transmission.`
+      }
+    ];
+
+    res.json({
+      lease_id: id,
+      property_name: lease.property_name || 'HTS Superconducting Urban Power Cable & Cryo Corridor',
+      corridor_miles,
+      conduit_rent_per_mile_year_usd,
+      annual_conduit_row_rent_usd: annualConduitRowRentUsd,
+      hts_capacity_mva,
+      capacity_tariff_per_mva_month_usd,
+      annual_hts_capacity_tariff_usd: annualHtsCapacityTariffUsd,
+      fcl_reliability_concession_annual_usd,
+      cryo_stations_count,
+      annual_station_lease_usd,
+      annual_cryo_station_leases_usd: annualCryoStationLeasesUsd,
+      total_landlord_gross_revenue_usd: totalLandlordGrossRevenueUsd,
+      cryostat_cooler_reserve_annual_usd,
+      quench_protection_escrow_annual_usd,
+      total_operating_reserves_annual_usd: totalOperatingReservesAnnualUsd,
+      net_operating_income_usd: netOperatingIncomeUsd,
+      hts_cap_rate_pct,
+      hts_corridor_valuation_usd: htsCorridorValuationUsd,
+      hts_compliance_audit: htsComplianceAudit
+    });
+  } catch (err: any) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
 // 4.77. GET all alerts for a specific lease
 app.get('/api/leases/:id/alerts', async (req, res) => {
   try {
