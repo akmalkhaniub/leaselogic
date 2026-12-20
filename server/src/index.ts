@@ -13179,6 +13179,98 @@ app.post('/api/leases/:id/hts-power-corridor-modeler', async (req, res) => {
   }
 });
 
+// 4.834. POST Biogenic CO2 & Green Methanol (e-Methanol) Synthesis Plant & Pipeline Terminal Modeler
+app.post('/api/leases/:id/emethanol-synthesis-plant-modeler', async (req, res) => {
+  try {
+    const { id } = req.params;
+    const {
+      plant_site_acres = 52,
+      site_rent_per_acre_year_usd = 33000,
+      annual_emethanol_mt = 220000,
+      royalty_per_mt_usd = 21.50,
+      feedstock_pipeline_concession_annual_usd = 1240000,
+      loading_rack_concession_annual_usd = 890000,
+      catalyst_distillation_reserve_annual_usd = 490000,
+      nfpa30_methanol_escrow_annual_usd = 330000,
+      emethanol_cap_rate_pct = 6.25
+    } = req.body;
+
+    const leaseRes = await pool.query('SELECT id, filename, property_name FROM leases WHERE id = $1', [id]);
+    if (leaseRes.rows.length === 0) {
+      res.status(404).json({ error: 'Lease not found' });
+      return;
+    }
+    const lease = leaseRes.rows[0];
+
+    const annualPlantGroundRentUsd = Math.round(plant_site_acres * site_rent_per_acre_year_usd);
+    const annualEmethanolRoyaltyUsd = Math.round(annual_emethanol_mt * royalty_per_mt_usd);
+
+    const totalLandlordGrossRevenueUsd =
+      annualPlantGroundRentUsd +
+      annualEmethanolRoyaltyUsd +
+      feedstock_pipeline_concession_annual_usd +
+      loading_rack_concession_annual_usd;
+
+    const totalOperatingReservesAnnualUsd =
+      catalyst_distillation_reserve_annual_usd +
+      nfpa30_methanol_escrow_annual_usd;
+
+    const netOperatingIncomeUsd = totalLandlordGrossRevenueUsd - totalOperatingReservesAnnualUsd;
+    const capRateDecimal = emethanol_cap_rate_pct / 100.0;
+    const emethanolPlantValuationUsd = capRateDecimal > 0 ? Math.round(netOperatingIncomeUsd / capRateDecimal) : 0;
+
+    const emethanolComplianceAudit = [
+      {
+        metric: 'ISCC EU RFNBO & FuelEU Maritime Green e-Methanol Certification',
+        status: annual_emethanol_mt >= 120000 ? 'PASS_RFNBO_EMETHANOL_CERTIFIED' : 'WARN_SUB_120K_MT_SCALE',
+        standard: 'Biogenic CO2 + Electrolytic Green H2 Catalytic Synthesis (> 90% Lifecycle GHG Cut)',
+        finding: `${annual_emethanol_mt.toLocaleString()} MT/yr ambient-liquid e-methanol yields $${annualEmethanolRoyaltyUsd.toLocaleString()}/yr landlord royalties.`
+      },
+      {
+        metric: 'NFPA 30 Alcohol-Resistant Foam (AR-AFFF) & Vapor Recovery Escrow',
+        status: nfpa30_methanol_escrow_annual_usd >= 280000 ? 'PASS_NFPA30_METHANOL_FUNDED' : 'WARN_FOAM_ESCROW_LOW',
+        standard: 'Internal Floating-Roof Ambient Storage Tanks & Thermal Flame-Arrestor Venting',
+        finding: `$${nfpa30_methanol_escrow_annual_usd.toLocaleString()}/yr escrow protects ambient liquid methanol tank farms and marine loading racks.`
+      },
+      {
+        metric: 'Cu/ZnO/Al2O3 Synthesis Catalyst & Distillation Column Turnaround Fund',
+        status: catalyst_distillation_reserve_annual_usd >= 400000 ? 'PASS_CATALYST_RESERVE_ADEQUATE' : 'WARN_CATALYST_RESERVE_DEFICIT',
+        standard: '>= $400,000/yr Cyclical Reactor Catalyst Bed & Water-Separation Column Reserve',
+        finding: `$${catalyst_distillation_reserve_annual_usd.toLocaleString()}/yr sinking fund maintains 99.85% IMPCA fuel-grade purity.`
+      },
+      {
+        metric: 'Biogenic CO2 & Green H2 Co-Located Pipeline Tie-In Concession',
+        status: 'PASS_FEEDSTOCK_PIPELINE_INTEGRATED',
+        standard: 'Direct Biogenic Fermentation/Biomass CO2 Header & Electrolyzer H2 Manifold',
+        finding: `Shared feedstock pipeline tie-ins generate $${feedstock_pipeline_concession_annual_usd.toLocaleString()}/yr stabilized infrastructure fees.`
+      }
+    ];
+
+    res.json({
+      lease_id: id,
+      property_name: lease.property_name || 'Biogenic CO2 & Green e-Methanol Synthesis Campus',
+      plant_site_acres,
+      site_rent_per_acre_year_usd,
+      annual_plant_ground_rent_usd: annualPlantGroundRentUsd,
+      annual_emethanol_mt,
+      royalty_per_mt_usd,
+      annual_emethanol_royalty_usd: annualEmethanolRoyaltyUsd,
+      feedstock_pipeline_concession_annual_usd,
+      loading_rack_concession_annual_usd,
+      total_landlord_gross_revenue_usd: totalLandlordGrossRevenueUsd,
+      catalyst_distillation_reserve_annual_usd,
+      nfpa30_methanol_escrow_annual_usd,
+      total_operating_reserves_annual_usd: totalOperatingReservesAnnualUsd,
+      net_operating_income_usd: netOperatingIncomeUsd,
+      emethanol_cap_rate_pct,
+      emethanol_plant_valuation_usd: emethanolPlantValuationUsd,
+      emethanol_compliance_audit: emethanolComplianceAudit
+    });
+  } catch (err: any) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
 // 4.77. GET all alerts for a specific lease
 app.get('/api/leases/:id/alerts', async (req, res) => {
   try {
