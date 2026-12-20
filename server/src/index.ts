@@ -13747,6 +13747,102 @@ app.post('/api/leases/:id/dle-lithium-refinery-modeler', async (req, res) => {
   }
 });
 
+// 4.840. POST Automated Synthetic DNA & Enzymatic Oligonucleotide Foundry Modeler
+app.post('/api/leases/:id/synthetic-dna-foundry-modeler', async (req, res) => {
+  try {
+    const { id } = req.params;
+    const {
+      cleanroom_synthesis_sqft = 72000,
+      cleanroom_rent_per_sqft_year_usd = 138.0,
+      annual_kilobases_synthesized = 4200000,
+      royalty_per_kilobase_usd = 1.15,
+      biosecurity_vault_sqft = 22000,
+      vault_rent_per_sqft_year_usd = 105.0,
+      solvent_recovery_infra_annual_usd = 960000,
+      hhs_biosecurity_screening_escrow_annual_usd = 560000,
+      microfluidic_hvac_reserve_annual_usd = 420000,
+      dna_foundry_cap_rate_pct = 6.00
+    } = req.body;
+
+    const leaseRes = await pool.query('SELECT id, filename, property_name FROM leases WHERE id = $1', [id]);
+    if (leaseRes.rows.length === 0) {
+      res.status(404).json({ error: 'Lease not found' });
+      return;
+    }
+    const lease = leaseRes.rows[0];
+
+    const annualCleanroomSynthesisRentUsd = Math.round(cleanroom_synthesis_sqft * cleanroom_rent_per_sqft_year_usd);
+    const annualBasePairRoyaltiesUsd = Math.round(annual_kilobases_synthesized * royalty_per_kilobase_usd);
+    const annualBiosecurityVaultRentUsd = Math.round(biosecurity_vault_sqft * vault_rent_per_sqft_year_usd);
+
+    const totalLandlordGrossRevenueUsd =
+      annualCleanroomSynthesisRentUsd +
+      annualBasePairRoyaltiesUsd +
+      annualBiosecurityVaultRentUsd +
+      solvent_recovery_infra_annual_usd;
+
+    const totalOperatingReservesAnnualUsd =
+      hhs_biosecurity_screening_escrow_annual_usd +
+      microfluidic_hvac_reserve_annual_usd;
+
+    const netOperatingIncomeUsd = totalLandlordGrossRevenueUsd - totalOperatingReservesAnnualUsd;
+    const capRateDecimal = dna_foundry_cap_rate_pct / 100.0;
+    const dnaFoundryValuationUsd = capRateDecimal > 0 ? Math.round(netOperatingIncomeUsd / capRateDecimal) : 0;
+
+    const dnaFoundryComplianceAudit = [
+      {
+        metric: 'ISO-7 Enzymatic Aqueous DNA Synthesis & Zero-Acetonitrile Solvent Compliance',
+        status: 'PASS_ENZYMATIC_CLEANROOM_CERTIFIED',
+        standard: 'ISO 14644-1 Class 7 Cleanroom & Aqueous TdT Enzymatic Synthesis Architecture',
+        finding: `${cleanroom_synthesis_sqft.toLocaleString()} sqft cleanroom generates $${annualCleanroomSynthesisRentUsd.toLocaleString()}/yr core biotech rent.`
+      },
+      {
+        metric: 'High-Throughput Silicon-Array Gene Fragment & Oligo Pool Throughput Royalties',
+        status: 'PASS_OLIGO_THROUGHPUT_VERIFIED',
+        standard: 'Automated Acoustic Liquid Handling & NGS Sequence-Verified QC Release',
+        finding: `${(annual_kilobases_synthesized / 1e6).toFixed(2)}M kb/yr synthesized output adds $${annualBasePairRoyaltiesUsd.toLocaleString()}/yr landlord royalties.`
+      },
+      {
+        metric: 'HHS & International Biosecurity Gene Synthesis Screening (IBGC) Audit Escrow',
+        status: hhs_biosecurity_screening_escrow_annual_usd >= 480000 ? 'PASS_IBGC_SCREENING_FUNDED' : 'WARN_BIOSECURITY_ESCROW_LOW',
+        standard: 'HHS Screening Framework Guidance for Providers of Synthetic Nucleic Acids',
+        finding: `$${hhs_biosecurity_screening_escrow_annual_usd.toLocaleString()}/yr escrow enforces automated customer KYC and dual-use sequence screening.`
+      },
+      {
+        metric: 'Microfluidic Synthesizer Manifold & Ultra-Pure Solvent Recovery Reserve',
+        status: microfluidic_hvac_reserve_annual_usd >= 360000 ? 'PASS_MICROFLUIDIC_RESERVE_ADEQUATE' : 'WARN_MICROFLUIDIC_RESERVE_DEFICIT',
+        standard: 'Positive-Pressure Laminar Flow & Closed-Loop Reagent Recovery Infrastructure',
+        finding: `Solvent recovery infrastructure contributes $${solvent_recovery_infra_annual_usd.toLocaleString()}/yr stabilized utility-pass-through income.`
+      }
+    ];
+
+    res.json({
+      lease_id: id,
+      property_name: lease.property_name || 'Automated Synthetic DNA & Enzymatic Oligo Foundry',
+      cleanroom_synthesis_sqft,
+      cleanroom_rent_per_sqft_year_usd,
+      annual_cleanroom_synthesis_rent_usd: annualCleanroomSynthesisRentUsd,
+      annual_kilobases_synthesized,
+      royalty_per_kilobase_usd,
+      annual_base_pair_royalties_usd: annualBasePairRoyaltiesUsd,
+      biosecurity_vault_sqft,
+      vault_rent_per_sqft_year_usd,
+      annual_biosecurity_vault_rent_usd: annualBiosecurityVaultRentUsd,
+      solvent_recovery_infra_annual_usd,
+      total_landlord_gross_revenue_usd: totalLandlordGrossRevenueUsd,
+      hhs_biosecurity_screening_escrow_annual_usd,
+      microfluidic_hvac_reserve_annual_usd,
+      total_operating_reserves_annual_usd: totalOperatingReservesAnnualUsd,
+      net_operating_income_usd: netOperatingIncomeUsd,
+      dna_foundry_cap_rate_pct,
+      dna_foundry_valuation_usd: dnaFoundryValuationUsd,
+      dna_foundry_compliance_audit: dnaFoundryComplianceAudit
+    });
+  } catch (err: any) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
 // 4.77. GET all alerts for a specific lease
 app.get('/api/leases/:id/alerts', async (req, res) => {
   try {
