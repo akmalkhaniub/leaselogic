@@ -13367,6 +13367,102 @@ app.post('/api/leases/:id/silicon-photonics-fab-modeler', async (req, res) => {
   }
 });
 
+// 4.836. POST Autonomous Battery-Electric Heavy-Haul Mining & Freight Rail Charging Depot Modeler
+app.post('/api/leases/:id/battery-locomotive-depot-modeler', async (req, res) => {
+  try {
+    const { id } = req.params;
+    const {
+      depot_yard_acres = 56,
+      yard_rent_per_acre_year_usd = 29000,
+      annual_locomotive_charges = 18500,
+      charge_swap_fee_usd = 310.0,
+      tender_maintenance_bays = 10,
+      annual_bay_lease_usd = 175000,
+      regen_bess_concession_annual_usd = 880000,
+      catenary_track_reserve_annual_usd = 460000,
+      locomotive_bess_escrow_annual_usd = 340000,
+      rail_depot_cap_rate_pct = 5.75
+    } = req.body;
+
+    const leaseRes = await pool.query('SELECT id, filename, property_name FROM leases WHERE id = $1', [id]);
+    if (leaseRes.rows.length === 0) {
+      res.status(404).json({ error: 'Lease not found' });
+      return;
+    }
+    const lease = leaseRes.rows[0];
+
+    const annualYardGroundRentUsd = Math.round(depot_yard_acres * yard_rent_per_acre_year_usd);
+    const annualChargeSwapFeesUsd = Math.round(annual_locomotive_charges * charge_swap_fee_usd);
+    const annualTenderBayLeasesUsd = Math.round(tender_maintenance_bays * annual_bay_lease_usd);
+
+    const totalLandlordGrossRevenueUsd =
+      annualYardGroundRentUsd +
+      annualChargeSwapFeesUsd +
+      annualTenderBayLeasesUsd +
+      regen_bess_concession_annual_usd;
+
+    const totalOperatingReservesAnnualUsd =
+      catenary_track_reserve_annual_usd +
+      locomotive_bess_escrow_annual_usd;
+
+    const netOperatingIncomeUsd = totalLandlordGrossRevenueUsd - totalOperatingReservesAnnualUsd;
+    const capRateDecimal = rail_depot_cap_rate_pct / 100.0;
+    const railDepotValuationUsd = capRateDecimal > 0 ? Math.round(netOperatingIncomeUsd / capRateDecimal) : 0;
+
+    const railDepotComplianceAudit = [
+      {
+        metric: '10 MW Rapid Overhead Pantograph & Battery-Tender Railcar Swap Bays',
+        status: tender_maintenance_bays >= 6 ? 'PASS_10MW_RAIL_DEPOT_CERTIFIED' : 'WARN_SUB_6_BAY_CAPACITY',
+        standard: 'Zero-Emission Class I Mainline Freight Electrification (14 MWh Tender Packs)',
+        finding: `${annual_locomotive_charges.toLocaleString()} annual locomotive charges/swaps generate $${annualChargeSwapFeesUsd.toLocaleString()}/yr throughput fees.`
+      },
+      {
+        metric: 'FRA 49 CFR Part 213 Heavy-Axle Track & Overhead Catenary Reserve',
+        status: catenary_track_reserve_annual_usd >= 380000 ? 'PASS_FRA_CATENARY_RESERVE_FUNDED' : 'WARN_TRACK_RESERVE_LOW',
+        standard: '286,000-lb Heavy-Axle Switch Geometry & 25 kV Overhead Charging Stinger Maintenance',
+        finding: `$${catenary_track_reserve_annual_usd.toLocaleString()}/yr reserve maintains uninterrupted Class I mainline dispatch readiness.`
+      },
+      {
+        metric: 'NFPA 855 High-Capacity Locomotive Pack Fire-Isolation Escrow',
+        status: locomotive_bess_escrow_annual_usd >= 280000 ? 'PASS_LOCOMOTIVE_BESS_SAFETY_FUNDED' : 'WARN_BESS_ESCROW_DEFICIT',
+        standard: 'Thermal-Runaway Deluge Troughs & Automated Pack-Ejection Fire Bays',
+        finding: `$${locomotive_bess_escrow_annual_usd.toLocaleString()}/yr escrow protects high-energy tender car maintenance facilities.`
+      },
+      {
+        metric: 'Wayside Regenerative-Braking Energy Capture BESS Buffer',
+        status: 'PASS_REGEN_BRAKING_MONETIZED',
+        standard: 'Captures Downhill Heavy-Haul Train Braking Energy into Wayside Storage Buffers',
+        finding: `Regenerative braking recovery cuts peak grid demand charges and yields $${regen_bess_concession_annual_usd.toLocaleString()}/yr concession revenue.`
+      }
+    ];
+
+    res.json({
+      lease_id: id,
+      property_name: lease.property_name || 'Autonomous Battery-Electric Heavy-Haul Rail Charging Depot',
+      depot_yard_acres,
+      yard_rent_per_acre_year_usd,
+      annual_yard_ground_rent_usd: annualYardGroundRentUsd,
+      annual_locomotive_charges,
+      charge_swap_fee_usd,
+      annual_charge_swap_fees_usd: annualChargeSwapFeesUsd,
+      tender_maintenance_bays,
+      annual_bay_lease_usd,
+      annual_tender_bay_leases_usd: annualTenderBayLeasesUsd,
+      regen_bess_concession_annual_usd,
+      total_landlord_gross_revenue_usd: totalLandlordGrossRevenueUsd,
+      catenary_track_reserve_annual_usd,
+      locomotive_bess_escrow_annual_usd,
+      total_operating_reserves_annual_usd: totalOperatingReservesAnnualUsd,
+      net_operating_income_usd: netOperatingIncomeUsd,
+      rail_depot_cap_rate_pct,
+      rail_depot_valuation_usd: railDepotValuationUsd,
+      rail_depot_compliance_audit: railDepotComplianceAudit
+    });
+  } catch (err: any) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
 // 4.77. GET all alerts for a specific lease
 app.get('/api/leases/:id/alerts', async (req, res) => {
   try {
