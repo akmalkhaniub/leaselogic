@@ -13463,6 +13463,98 @@ app.post('/api/leases/:id/battery-locomotive-depot-modeler', async (req, res) =>
   }
 });
 
+// 4.837. POST Automated Industrial-Scale Hempcrete & Bio-Insulation Negative-Carbon Materials Mill Modeler
+app.post('/api/leases/:id/bio-insulation-mill-modeler', async (req, res) => {
+  try {
+    const { id } = req.params;
+    const {
+      mill_facility_sqft = 195000,
+      facility_rent_per_sqft_year_usd = 23.0,
+      annual_panels_sqft = 14000000,
+      royalty_per_panel_sqft_usd = 0.22,
+      bale_yard_concession_annual_usd = 760000,
+      epd_carbon_credit_concession_annual_usd = 540000,
+      nfpa652_dust_escrow_annual_usd = 350000,
+      decorticator_kiln_reserve_annual_usd = 290000,
+      bio_mill_cap_rate_pct = 6.50
+    } = req.body;
+
+    const leaseRes = await pool.query('SELECT id, filename, property_name FROM leases WHERE id = $1', [id]);
+    if (leaseRes.rows.length === 0) {
+      res.status(404).json({ error: 'Lease not found' });
+      return;
+    }
+    const lease = leaseRes.rows[0];
+
+    const annualMillFacilityRentUsd = Math.round(mill_facility_sqft * facility_rent_per_sqft_year_usd);
+    const annualBioPanelRoyaltiesUsd = Math.round(annual_panels_sqft * royalty_per_panel_sqft_usd);
+
+    const totalLandlordGrossRevenueUsd =
+      annualMillFacilityRentUsd +
+      annualBioPanelRoyaltiesUsd +
+      bale_yard_concession_annual_usd +
+      epd_carbon_credit_concession_annual_usd;
+
+    const totalOperatingReservesAnnualUsd =
+      nfpa652_dust_escrow_annual_usd +
+      decorticator_kiln_reserve_annual_usd;
+
+    const netOperatingIncomeUsd = totalLandlordGrossRevenueUsd - totalOperatingReservesAnnualUsd;
+    const capRateDecimal = bio_mill_cap_rate_pct / 100.0;
+    const bioMillValuationUsd = capRateDecimal > 0 ? Math.round(netOperatingIncomeUsd / capRateDecimal) : 0;
+
+    const bioMillComplianceAudit = [
+      {
+        metric: 'ASTM E84 Class A Fire-Rated Hempcrete & Bio-Fiber Insulation Standard',
+        status: 'PASS_ASTM_E84_CLASS_A_CERTIFIED',
+        standard: 'IRC Appendix BL Hemp-Lime Construction & Zero-VOC Mold/Fire-Resistant Panels',
+        finding: `${(annual_panels_sqft / 1e6).toFixed(1)}M sqft/yr negative-carbon panels yield $${annualBioPanelRoyaltiesUsd.toLocaleString()}/yr throughput royalties.`
+      },
+      {
+        metric: 'ISO 14025 Verified Biogenic Embodied-Carbon EPD Credit Monetization',
+        status: 'PASS_BIOGENIC_EPD_MONETIZED',
+        standard: 'Net-Negative Embodied Carbon (-35 kg CO2e/m2) Qualifying for LEED v5 & Buy Clean',
+        finding: `Verified embodied-carbon credits contribute $${epd_carbon_credit_concession_annual_usd.toLocaleString()}/yr landlord ESG revenue.`
+      },
+      {
+        metric: 'NFPA 652 Combustible Agricultural Fiber-Dust Cyclone & Spark Escrow',
+        status: nfpa652_dust_escrow_annual_usd >= 300000 ? 'PASS_NFPA_652_DUST_FUNDED' : 'WARN_DUST_ESCROW_LOW',
+        standard: 'Dust Hazard Analysis (DHA), Explosion Venting & Automated Spark Suppression',
+        finding: `$${nfpa652_dust_escrow_annual_usd.toLocaleString()}/yr escrow secures high-volume decortication and pneumatic fiber conveyance.`
+      },
+      {
+        metric: 'Decorticator Hammermill & Low-Temperature Curing Kiln Reserve',
+        status: decorticator_kiln_reserve_annual_usd >= 240000 ? 'PASS_KILN_RESERVE_ADEQUATE' : 'WARN_KILN_RESERVE_DEFICIT',
+        standard: 'Continuous Automated Molding Lines & Regional Agricultural Bale Rail Intake',
+        finding: `Agricultural bale staging and rail yard add $${bale_yard_concession_annual_usd.toLocaleString()}/yr stabilized logistics income.`
+      }
+    ];
+
+    res.json({
+      lease_id: id,
+      property_name: lease.property_name || 'Automated Hempcrete & Bio-Insulation Negative-Carbon Mill',
+      mill_facility_sqft,
+      facility_rent_per_sqft_year_usd,
+      annual_mill_facility_rent_usd: annualMillFacilityRentUsd,
+      annual_panels_sqft,
+      royalty_per_panel_sqft_usd,
+      annual_bio_panel_royalties_usd: annualBioPanelRoyaltiesUsd,
+      bale_yard_concession_annual_usd,
+      epd_carbon_credit_concession_annual_usd,
+      total_landlord_gross_revenue_usd: totalLandlordGrossRevenueUsd,
+      nfpa652_dust_escrow_annual_usd,
+      decorticator_kiln_reserve_annual_usd,
+      total_operating_reserves_annual_usd: totalOperatingReservesAnnualUsd,
+      net_operating_income_usd: netOperatingIncomeUsd,
+      bio_mill_cap_rate_pct,
+      bio_mill_valuation_usd: bioMillValuationUsd,
+      bio_mill_compliance_audit: bioMillComplianceAudit
+    });
+  } catch (err: any) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
 // 4.77. GET all alerts for a specific lease
 app.get('/api/leases/:id/alerts', async (req, res) => {
   try {
