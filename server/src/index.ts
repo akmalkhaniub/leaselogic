@@ -13843,6 +13843,102 @@ app.post('/api/leases/:id/synthetic-dna-foundry-modeler', async (req, res) => {
   }
 });
 
+// 4.841. POST Autonomous Electric Harbor Tug & Zero-Emission Port Charging Basin Modeler
+app.post('/api/leases/:id/electric-tug-basin-modeler', async (req, res) => {
+  try {
+    const { id } = req.params;
+    const {
+      waterfront_basin_acres = 18,
+      basin_rent_per_acre_year_usd = 54000,
+      annual_assist_cycles = 14500,
+      charge_fee_per_assist_cycle_usd = 340,
+      drydock_control_slips = 8,
+      rent_per_slip_year_usd = 210000,
+      port_bess_carbon_concession_annual_usd = 790000,
+      uscg_autonomous_nfpa855_escrow_annual_usd = 440000,
+      fender_pantograph_crane_reserve_annual_usd = 330000,
+      electric_tug_cap_rate_pct = 5.75
+    } = req.body;
+
+    const leaseRes = await pool.query('SELECT id, filename, property_name FROM leases WHERE id = $1', [id]);
+    if (leaseRes.rows.length === 0) {
+      res.status(404).json({ error: 'Lease not found' });
+      return;
+    }
+    const lease = leaseRes.rows[0];
+
+    const annualWaterfrontBasinRentUsd = Math.round(waterfront_basin_acres * basin_rent_per_acre_year_usd);
+    const annualMarineChargeFeesUsd = Math.round(annual_assist_cycles * charge_fee_per_assist_cycle_usd);
+    const annualControlSlipRentUsd = Math.round(drydock_control_slips * rent_per_slip_year_usd);
+
+    const totalLandlordGrossRevenueUsd =
+      annualWaterfrontBasinRentUsd +
+      annualMarineChargeFeesUsd +
+      annualControlSlipRentUsd +
+      port_bess_carbon_concession_annual_usd;
+
+    const totalOperatingReservesAnnualUsd =
+      uscg_autonomous_nfpa855_escrow_annual_usd +
+      fender_pantograph_crane_reserve_annual_usd;
+
+    const netOperatingIncomeUsd = totalLandlordGrossRevenueUsd - totalOperatingReservesAnnualUsd;
+    const capRateDecimal = electric_tug_cap_rate_pct / 100.0;
+    const electricTugValuationUsd = capRateDecimal > 0 ? Math.round(netOperatingIncomeUsd / capRateDecimal) : 0;
+
+    const electricTugComplianceAudit = [
+      {
+        metric: '6 MW Automated Marine Megawatt Charging & High-Bollard Escort Operations',
+        status: 'PASS_6MW_MARINE_CHARGING_CERTIFIED',
+        standard: 'IEC 80005-3 High-Voltage Shore Connection & 80-Tonne Bollard Pull Electric Fleet',
+        finding: `${annual_assist_cycles.toLocaleString()} annual harbor assist cycles generate $${annualMarineChargeFeesUsd.toLocaleString()}/yr throughput fees.`
+      },
+      {
+        metric: 'Autonomous Vessel Shore-Control Center & Dedicated Drydock Slip Leases',
+        status: 'PASS_SHORE_CONTROL_SLIPS_ACTIVE',
+        standard: 'IMO MASS Code Autonomous Navigation & Remote-Pilotage Telemetry Hub',
+        finding: `${drydock_control_slips} equipped slips yield $${annualControlSlipRentUsd.toLocaleString()}/yr contractually locked marine rent.`
+      },
+      {
+        metric: 'USCG / ABS Autonomous Marine Vessel & NFPA 855 Pier-Side BESS Escrow',
+        status: uscg_autonomous_nfpa855_escrow_annual_usd >= 380000 ? 'PASS_USCG_NFPA855_FUNDED' : 'WARN_MARINE_BESS_ESCROW_LOW',
+        standard: 'ABS Guide for Autonomous Vessels & Pier-Side Thermal Runaway Fire Suppression',
+        finding: `$${uscg_autonomous_nfpa855_escrow_annual_usd.toLocaleString()}/yr escrow secures high-density LFP pier-side buffer storage and autonomous safety.`
+      },
+      {
+        metric: 'Pneumatic Basin Fender & High-Voltage Pantograph Charging Arm Reserve',
+        status: fender_pantograph_crane_reserve_annual_usd >= 280000 ? 'PASS_FENDER_CRANE_RESERVE_ADEQUATE' : 'WARN_FENDER_RESERVE_DEFICIT',
+        standard: 'Salt-Spray Corrosion Protection & Tidal-Compensated Robotic Charging Arms',
+        finding: `Port peak-shaving BESS & maritime carbon credits add $${port_bess_carbon_concession_annual_usd.toLocaleString()}/yr ancillary income.`
+      }
+    ];
+
+    res.json({
+      lease_id: id,
+      property_name: lease.property_name || 'Autonomous Electric Harbor Tug & Charging Basin',
+      waterfront_basin_acres,
+      basin_rent_per_acre_year_usd,
+      annual_waterfront_basin_rent_usd: annualWaterfrontBasinRentUsd,
+      annual_assist_cycles,
+      charge_fee_per_assist_cycle_usd,
+      annual_marine_charge_fees_usd: annualMarineChargeFeesUsd,
+      drydock_control_slips,
+      rent_per_slip_year_usd,
+      annual_control_slip_rent_usd: annualControlSlipRentUsd,
+      port_bess_carbon_concession_annual_usd,
+      total_landlord_gross_revenue_usd: totalLandlordGrossRevenueUsd,
+      uscg_autonomous_nfpa855_escrow_annual_usd,
+      fender_pantograph_crane_reserve_annual_usd,
+      total_operating_reserves_annual_usd: totalOperatingReservesAnnualUsd,
+      net_operating_income_usd: netOperatingIncomeUsd,
+      electric_tug_cap_rate_pct,
+      electric_tug_valuation_usd: electricTugValuationUsd,
+      electric_tug_compliance_audit: electricTugComplianceAudit
+    });
+  } catch (err: any) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
 // 4.77. GET all alerts for a specific lease
 app.get('/api/leases/:id/alerts', async (req, res) => {
   try {
