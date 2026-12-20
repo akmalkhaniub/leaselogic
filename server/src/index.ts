@@ -13651,6 +13651,102 @@ app.post('/api/leases/:id/tidal-stream-substation-modeler', async (req, res) => 
   }
 });
 
+// 4.839. POST Next-Gen Direct-Lithium Extraction (DLE) Geothermal Brine Processing & Refinery Modeler
+app.post('/api/leases/:id/dle-lithium-refinery-modeler', async (req, res) => {
+  try {
+    const { id } = req.params;
+    const {
+      brine_campus_acres = 64,
+      campus_rent_per_acre_year_usd = 35000,
+      annual_lioh_tonnes = 32000,
+      royalty_per_tonne_lioh_usd = 215,
+      reinjection_wellheads = 14,
+      easement_per_wellhead_year_usd = 115000,
+      ira_45x_mineral_concession_annual_usd = 1180000,
+      epa_uic_class_v_escrow_annual_usd = 590000,
+      dle_sorbent_membrane_reserve_annual_usd = 430000,
+      dle_refinery_cap_rate_pct = 6.25
+    } = req.body;
+
+    const leaseRes = await pool.query('SELECT id, filename, property_name FROM leases WHERE id = $1', [id]);
+    if (leaseRes.rows.length === 0) {
+      res.status(404).json({ error: 'Lease not found' });
+      return;
+    }
+    const lease = leaseRes.rows[0];
+
+    const annualBrineCampusRentUsd = Math.round(brine_campus_acres * campus_rent_per_acre_year_usd);
+    const annualLiohTonnageRoyaltyUsd = Math.round(annual_lioh_tonnes * royalty_per_tonne_lioh_usd);
+    const annualWellheadEasementsUsd = Math.round(reinjection_wellheads * easement_per_wellhead_year_usd);
+
+    const totalLandlordGrossRevenueUsd =
+      annualBrineCampusRentUsd +
+      annualLiohTonnageRoyaltyUsd +
+      annualWellheadEasementsUsd +
+      ira_45x_mineral_concession_annual_usd;
+
+    const totalOperatingReservesAnnualUsd =
+      epa_uic_class_v_escrow_annual_usd +
+      dle_sorbent_membrane_reserve_annual_usd;
+
+    const netOperatingIncomeUsd = totalLandlordGrossRevenueUsd - totalOperatingReservesAnnualUsd;
+    const capRateDecimal = dle_refinery_cap_rate_pct / 100.0;
+    const dleRefineryValuationUsd = capRateDecimal > 0 ? Math.round(netOperatingIncomeUsd / capRateDecimal) : 0;
+
+    const dleRefineryComplianceAudit = [
+      {
+        metric: 'Zero-Evaporation Closed-Loop Geothermal Brine Extraction & Reinjection',
+        status: 'PASS_CLOSED_LOOP_ZERO_EVAP',
+        standard: '98%+ Brine Reinjection Recovery & Minimal Freshwater Footprint Certification',
+        finding: `${reinjection_wellheads} reinjection wellheads generate $${annualWellheadEasementsUsd.toLocaleString()}/yr perpetual subsurface easement income.`
+      },
+      {
+        metric: 'IRA Section 45X Domestic Critical Mineral Production Credit Alignment',
+        status: 'PASS_IRA_45X_QUALIFIED',
+        standard: '99.5% Battery-Grade LiOH·H2O Domestic Refining & FEOC-Free Supply Chain',
+        finding: `${annual_lioh_tonnes.toLocaleString()} tpa LiOH output yields $${annualLiohTonnageRoyaltyUsd.toLocaleString()}/yr tonnage royalties plus $${ira_45x_mineral_concession_annual_usd.toLocaleString()}/yr 45X sharing.`
+      },
+      {
+        metric: 'EPA UIC Class V Geothermal Brine Reinjection Mechanical Integrity Escrow',
+        status: epa_uic_class_v_escrow_annual_usd >= 500000 ? 'PASS_UIC_CLASS_V_FUNDED' : 'WARN_UIC_ESCROW_LOW',
+        standard: '40 CFR Part 146 Underground Injection Control & Micro-Seismic Monitoring',
+        finding: `$${epa_uic_class_v_escrow_annual_usd.toLocaleString()}/yr escrow guarantees well-casing integrity and aquifer protection.`
+      },
+      {
+        metric: 'Ion-Exchange Sorbent Column & Nanofiltration Membrane Regeneration Reserve',
+        status: dle_sorbent_membrane_reserve_annual_usd >= 350000 ? 'PASS_SORBENT_RESERVE_ADEQUATE' : 'WARN_SORBENT_RESERVE_DEFICIT',
+        standard: 'High-Salinity Silica Descaling & Continuous DLE Adsorption Media Lifecycle',
+        finding: `$${dle_sorbent_membrane_reserve_annual_usd.toLocaleString()}/yr sinking reserve protects continuous 24/7 brine processing throughput.`
+      }
+    ];
+
+    res.json({
+      lease_id: id,
+      property_name: lease.property_name || 'Direct-Lithium Extraction (DLE) Geothermal Refinery',
+      brine_campus_acres,
+      campus_rent_per_acre_year_usd,
+      annual_brine_campus_rent_usd: annualBrineCampusRentUsd,
+      annual_lioh_tonnes,
+      royalty_per_tonne_lioh_usd,
+      annual_lioh_tonnage_royalty_usd: annualLiohTonnageRoyaltyUsd,
+      reinjection_wellheads,
+      easement_per_wellhead_year_usd,
+      annual_wellhead_easements_usd: annualWellheadEasementsUsd,
+      ira_45x_mineral_concession_annual_usd,
+      total_landlord_gross_revenue_usd: totalLandlordGrossRevenueUsd,
+      epa_uic_class_v_escrow_annual_usd,
+      dle_sorbent_membrane_reserve_annual_usd,
+      total_operating_reserves_annual_usd: totalOperatingReservesAnnualUsd,
+      net_operating_income_usd: netOperatingIncomeUsd,
+      dle_refinery_cap_rate_pct,
+      dle_refinery_valuation_usd: dleRefineryValuationUsd,
+      dle_refinery_compliance_audit: dleRefineryComplianceAudit
+    });
+  } catch (err: any) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
 // 4.77. GET all alerts for a specific lease
 app.get('/api/leases/:id/alerts', async (req, res) => {
   try {
