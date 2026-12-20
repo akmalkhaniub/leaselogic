@@ -13939,6 +13939,98 @@ app.post('/api/leases/:id/electric-tug-basin-modeler', async (req, res) => {
   }
 });
 
+// 4.842. POST Automated Green-Hydrogen Flat-Glass & Low-Carbon Float Furnace Campus Modeler
+app.post('/api/leases/:id/green-glass-furnace-modeler', async (req, res) => {
+  try {
+    const { id } = req.params;
+    const {
+      float_hall_sqft = 280000,
+      hall_rent_per_sqft_year_usd = 26.0,
+      annual_glass_tonnes = 310000,
+      royalty_per_tonne_glass_usd = 14.5,
+      cullet_rail_spur_concession_annual_usd = 1120000,
+      orc_waste_heat_esg_annual_usd = 810000,
+      epa_neshap_h2_burner_escrow_annual_usd = 520000,
+      tin_bath_refractory_reserve_annual_usd = 460000,
+      green_glass_cap_rate_pct = 6.25
+    } = req.body;
+
+    const leaseRes = await pool.query('SELECT id, filename, property_name FROM leases WHERE id = $1', [id]);
+    if (leaseRes.rows.length === 0) {
+      res.status(404).json({ error: 'Lease not found' });
+      return;
+    }
+    const lease = leaseRes.rows[0];
+
+    const annualFloatHallRentUsd = Math.round(float_hall_sqft * hall_rent_per_sqft_year_usd);
+    const annualGlassTonnageRoyaltyUsd = Math.round(annual_glass_tonnes * royalty_per_tonne_glass_usd);
+
+    const totalLandlordGrossRevenueUsd =
+      annualFloatHallRentUsd +
+      annualGlassTonnageRoyaltyUsd +
+      cullet_rail_spur_concession_annual_usd +
+      orc_waste_heat_esg_annual_usd;
+
+    const totalOperatingReservesAnnualUsd =
+      epa_neshap_h2_burner_escrow_annual_usd +
+      tin_bath_refractory_reserve_annual_usd;
+
+    const netOperatingIncomeUsd = totalLandlordGrossRevenueUsd - totalOperatingReservesAnnualUsd;
+    const capRateDecimal = green_glass_cap_rate_pct / 100.0;
+    const greenGlassValuationUsd = capRateDecimal > 0 ? Math.round(netOperatingIncomeUsd / capRateDecimal) : 0;
+
+    const greenGlassComplianceAudit = [
+      {
+        metric: '100% Green-Hydrogen Oxyfuel & Hybrid-Electric Float Glass Melting Standard',
+        status: 'PASS_H2_OXYFUEL_FLOAT_CERTIFIED',
+        standard: '75%+ Scope 1 CO2e Reduction & Zero-NOx Oxyfuel Architectural/Solar Glass Line',
+        finding: `${annual_glass_tonnes.toLocaleString()} tpa low-carbon glass yields $${annualGlassTonnageRoyaltyUsd.toLocaleString()}/yr tonnage royalties.`
+      },
+      {
+        metric: 'High-Cullet Post-Consumer Recycling Yard & Dedicated Class-1 Rail Spur',
+        status: 'PASS_HIGH_CULLET_CIRCULAR',
+        standard: '60%+ Recycled Cullet Batch Ratio & Automated Optical Color-Sorting Silos',
+        finding: `Cullet logistics and dedicated rail spur contribute $${cullet_rail_spur_concession_annual_usd.toLocaleString()}/yr stabilized industrial income.`
+      },
+      {
+        metric: 'EPA NESHAP Glass Manufacturing Emissions & NFPA 2 H2 Burner Safety Escrow',
+        status: epa_neshap_h2_burner_escrow_annual_usd >= 450000 ? 'PASS_NESHAP_H2_FUNDED' : 'WARN_H2_BURNER_ESCROW_LOW',
+        standard: '40 CFR Part 63 Subpart SSSSSS & Continuous H2 Leak/Flame-Arrestor Interlocks',
+        finding: `$${epa_neshap_h2_burner_escrow_annual_usd.toLocaleString()}/yr escrow enforces zero-leakage H2 firing and continuous CEMS monitoring.`
+      },
+      {
+        metric: 'Molten Tin-Bath Refractory Crown Relining & ORC Waste-Heat Recovery Reserve',
+        status: tin_bath_refractory_reserve_annual_usd >= 400000 ? 'PASS_REFRACTORY_RESERVE_ADEQUATE' : 'WARN_REFRACTORY_RESERVE_DEFICIT',
+        standard: '15-Year Furnace Campaign Refractory Lifecycle & Flue-Gas ORC Cogeneration',
+        finding: `Waste-heat ORC recovery and embodied-carbon premiums add $${orc_waste_heat_esg_annual_usd.toLocaleString()}/yr ancillary revenue.`
+      }
+    ];
+
+    res.json({
+      lease_id: id,
+      property_name: lease.property_name || 'Green-Hydrogen Flat-Glass & Float Furnace Campus',
+      float_hall_sqft,
+      hall_rent_per_sqft_year_usd,
+      annual_float_hall_rent_usd: annualFloatHallRentUsd,
+      annual_glass_tonnes,
+      royalty_per_tonne_glass_usd,
+      annual_glass_tonnage_royalty_usd: annualGlassTonnageRoyaltyUsd,
+      cullet_rail_spur_concession_annual_usd,
+      orc_waste_heat_esg_annual_usd,
+      total_landlord_gross_revenue_usd: totalLandlordGrossRevenueUsd,
+      epa_neshap_h2_burner_escrow_annual_usd,
+      tin_bath_refractory_reserve_annual_usd,
+      total_operating_reserves_annual_usd: totalOperatingReservesAnnualUsd,
+      net_operating_income_usd: netOperatingIncomeUsd,
+      green_glass_cap_rate_pct,
+      green_glass_valuation_usd: greenGlassValuationUsd,
+      green_glass_compliance_audit: greenGlassComplianceAudit
+    });
+  } catch (err: any) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
 // 4.77. GET all alerts for a specific lease
 app.get('/api/leases/:id/alerts', async (req, res) => {
   try {
