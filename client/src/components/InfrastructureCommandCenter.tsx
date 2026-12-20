@@ -89,6 +89,8 @@ export const MODULE_REGISTRY: ModuleRegistryItem[] = [
   { id: 'floating_solar_pier', label: '🌊 Floating Solar (FPV) Pier', category: 'Energy & Cleantech', keywords: 'floating solar fpv reservoir pontoon dnv evaporation credit subsea cable' },
   { id: 'hts_power_corridor', label: '⚡ HTS Superconducting Cable', category: 'Energy & Cleantech', keywords: 'superconducting hts rebco ln2 cryostat sfcl urban power corridor' },
   { id: 'emethanol_synthesis_plant', label: '🔥 Green e-Methanol Plant', category: 'Energy & Cleantech', keywords: 'emethanol biogenic co2 rfnbo fueleu maritime catalyst nfpa 30' },
+  { id: 'tidal_stream_substation', label: '⚡ Tidal Stream Substation', category: 'Energy & Cleantech', keywords: 'tidal stream marine hydrokinetic mhk ferc acoustic subsea cable jackup' },
+  { id: 'dle_lithium_refinery', label: '🔥 DLE Lithium Refinery', category: 'Energy & Cleantech', keywords: 'direct lithium extraction dle geothermal brine lioh uic class v ira 45x' },
 
   // Deep-Tech & Bio
   { id: 'datacenter_pue', label: '🛰️ Data Center PUE', category: 'Deep-Tech & Bio', keywords: 'colocation mw ups cooling' },
@@ -112,6 +114,7 @@ export const MODULE_REGISTRY: ModuleRegistryItem[] = [
   { id: 'solid_state_battery_fab', label: '🏭 Solid-State Battery Fab', category: 'Deep-Tech & Bio', keywords: 'ssb dry room electrode sulfide h2s 45x gigafactory formation' },
   { id: 'gene_editing_aav_campus', label: '🧬 Gene-Editing AAV Campus', category: 'Deep-Tech & Bio', keywords: 'crispr aav lentiviral bsl2 cgmp plasmid wfi kill tank cdmo' },
   { id: 'silicon_photonics_fab', label: '💡 Silicon Photonics CPO Fab', category: 'Deep-Tech & Bio', keywords: 'co-packaged optics cpo indium phosphide laser mocvd ai interconnect' },
+  { id: 'synthetic_dna_foundry', label: '🔬 Synthetic DNA Foundry', category: 'Deep-Tech & Bio', keywords: 'enzymatic dna synthesis oligo kilobase biosecurity hhs ibgc iso-7' },
 
   // Mobility & Subsea
   { id: 'industrial_logistics', label: '📦 Industrial Logistics', category: 'Mobility & Subsea', keywords: 'warehouse dock clear height' },
@@ -134,6 +137,7 @@ export const MODULE_REGISTRY: ModuleRegistryItem[] = [
   { id: 'wind_assisted_roro_port', label: '🚢 Rotor-Sail Ro-Ro Port', category: 'Mobility & Subsea', keywords: 'short sea roro flettner rotor sail linkspan ceu ev methanol' },
   { id: 'lh2_airport_fuel_farm', label: '✈️ LH2 Airport Fuel Farm', category: 'Mobility & Subsea', keywords: 'liquid hydrogen cryogenic airport refueling nfpa 2 bog gpu hydrant' },
   { id: 'battery_locomotive_depot', label: '🚂 Battery Rail Depot', category: 'Mobility & Subsea', keywords: 'battery electric locomotive 10mw pantograph tender swap regen bess fra' },
+  { id: 'electric_tug_basin', label: '🚢 Electric Harbor Tug Basin', category: 'Mobility & Subsea', keywords: 'autonomous electric tugboat 6mw marine charging uscg abs nfpa 855 port' },
 
   // Real Assets & Ops
   { id: 'spatial', label: '📍 Spatial', category: 'Real Assets & Ops', keywords: 'floorplan map occupancy' },
@@ -160,7 +164,8 @@ export const MODULE_REGISTRY: ModuleRegistryItem[] = [
   { id: 'mass_timber_clt_fab', label: '🏙️ Mass-Timber CLT Fab', category: 'Real Assets & Ops', keywords: 'cross laminated timber clt prg 320 cnc prefab fsc nfpa 664' },
   { id: 'modular_3d_concrete_plant', label: '🏭 3D Concrete Print Plant', category: 'Real Assets & Ops', keywords: '3d printed concrete modular housing geopolymer gantry icc-es ac509' },
   { id: 'ewaste_urban_mining', label: '🏭 E-Waste Urban Mining', category: 'Real Assets & Ops', keywords: 'itad server decommissioning nist 800-88 r2v3 gold palladium pcb recycling' },
-  { id: 'bio_insulation_mill', label: '🏭 Bio-Insulation Mill', category: 'Real Assets & Ops', keywords: 'hempcrete bio insulation negative carbon epd astm e84 nfpa 652 decortication' }
+  { id: 'bio_insulation_mill', label: '🏭 Bio-Insulation Mill', category: 'Real Assets & Ops', keywords: 'hempcrete bio insulation negative carbon epd astm e84 nfpa 652 decortication' },
+  { id: 'green_glass_furnace', label: '🏭 Green-H2 Float Glass', category: 'Real Assets & Ops', keywords: 'green hydrogen flat glass float furnace cullet oxyfuel neshap tin bath orc' }
 ];
 
 export const MODULE_CATEGORIES: ModuleCategory[] = [
