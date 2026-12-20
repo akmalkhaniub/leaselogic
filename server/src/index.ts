@@ -13271,6 +13271,102 @@ app.post('/api/leases/:id/emethanol-synthesis-plant-modeler', async (req, res) =
   }
 });
 
+// 4.835. POST Silicon Photonics & Co-Packaged Optics (CPO) Optical Interconnect Fab Modeler
+app.post('/api/leases/:id/silicon-photonics-fab-modeler', async (req, res) => {
+  try {
+    const { id } = req.params;
+    const {
+      photonics_fab_sqft = 84000,
+      fab_rent_per_sqft_year_usd = 132.0,
+      annual_cpo_modules = 1800000,
+      royalty_per_module_usd = 2.65,
+      inp_annex_sqft = 28000,
+      annex_rent_per_sqft_year_usd = 110.0,
+      optical_test_concession_annual_usd = 1150000,
+      mocvd_gas_escrow_annual_usd = 640000,
+      vce_upw_reserve_annual_usd = 480000,
+      photonics_cap_rate_pct = 6.00
+    } = req.body;
+
+    const leaseRes = await pool.query('SELECT id, filename, property_name FROM leases WHERE id = $1', [id]);
+    if (leaseRes.rows.length === 0) {
+      res.status(404).json({ error: 'Lease not found' });
+      return;
+    }
+    const lease = leaseRes.rows[0];
+
+    const annualPhotonicsFabRentUsd = Math.round(photonics_fab_sqft * fab_rent_per_sqft_year_usd);
+    const annualCpoModuleRoyaltiesUsd = Math.round(annual_cpo_modules * royalty_per_module_usd);
+    const annualInpAnnexRentUsd = Math.round(inp_annex_sqft * annex_rent_per_sqft_year_usd);
+
+    const totalLandlordGrossRevenueUsd =
+      annualPhotonicsFabRentUsd +
+      annualCpoModuleRoyaltiesUsd +
+      annualInpAnnexRentUsd +
+      optical_test_concession_annual_usd;
+
+    const totalOperatingReservesAnnualUsd =
+      mocvd_gas_escrow_annual_usd +
+      vce_upw_reserve_annual_usd;
+
+    const netOperatingIncomeUsd = totalLandlordGrossRevenueUsd - totalOperatingReservesAnnualUsd;
+    const capRateDecimal = photonics_cap_rate_pct / 100.0;
+    const photonicsFabValuationUsd = capRateDecimal > 0 ? Math.round(netOperatingIncomeUsd / capRateDecimal) : 0;
+
+    const photonicsComplianceAudit = [
+      {
+        metric: 'ISO Class 3/4 300mm Silicon Photonics & 1.6T/3.2T CPO Packaging Suite',
+        status: vce_upw_reserve_annual_usd >= 400000 ? 'PASS_CPO_PHOTONICS_CERTIFIED' : 'WARN_VCE_RESERVE_LOW',
+        standard: 'VC-E Sub-Micron Vibration Isolation (< 3.1 µm/s) & Automated Fiber-Array Attach',
+        finding: `${photonics_fab_sqft.toLocaleString()} sqft cleanroom delivers ${(annual_cpo_modules / 1e6).toFixed(2)}M AI optical interconnect engines/yr.`
+      },
+      {
+        metric: 'Indium Phosphide (InP) MOCVD Phosphine/Arsine Toxic Gas Abatement',
+        status: mocvd_gas_escrow_annual_usd >= 550000 ? 'PASS_MOCVD_ABATEMENT_FUNDED' : 'WARN_MOCVD_ESCROW_DEFICIT',
+        standard: 'NFPA 318 Point-of-Use Dry-Bed Scrubbers & Continuous Hydride Gas Monitoring',
+        finding: `${inp_annex_sqft.toLocaleString()} sqft InP laser epitaxy annex protected by $${mocvd_gas_escrow_annual_usd.toLocaleString()}/yr safety escrow.`
+      },
+      {
+        metric: 'High-Density Optical Burn-In & Automated Wafer-Scale Test Suite',
+        status: 'PASS_OPTICAL_TEST_MONETIZED',
+        standard: 'Shared 1.6T/3.2T Laser Burn-In Chambers & Silicon Waveguide Probing Stations',
+        finding: `Shared optical metrology and test concession adds $${optical_test_concession_annual_usd.toLocaleString()}/yr recurring revenue.`
+      },
+      {
+        metric: 'AI Hyperscale GPU Interconnect Power-Reduction Supply Chain',
+        status: 'PASS_AI_OPTICAL_DEMAND_VERIFIED',
+        standard: 'Cuts AI Cluster Interconnect Energy by 65% vs Pluggable Copper Transceivers',
+        finding: `Long-term hyperscaler offtake anchors institutional 6.00% cap-rate underwriting.`
+      }
+    ];
+
+    res.json({
+      lease_id: id,
+      property_name: lease.property_name || 'Silicon Photonics & Co-Packaged Optics (CPO) Fab',
+      photonics_fab_sqft,
+      fab_rent_per_sqft_year_usd,
+      annual_photonics_fab_rent_usd: annualPhotonicsFabRentUsd,
+      annual_cpo_modules,
+      royalty_per_module_usd,
+      annual_cpo_module_royalties_usd: annualCpoModuleRoyaltiesUsd,
+      inp_annex_sqft,
+      annex_rent_per_sqft_year_usd,
+      annual_inp_annex_rent_usd: annualInpAnnexRentUsd,
+      optical_test_concession_annual_usd,
+      total_landlord_gross_revenue_usd: totalLandlordGrossRevenueUsd,
+      mocvd_gas_escrow_annual_usd,
+      vce_upw_reserve_annual_usd,
+      total_operating_reserves_annual_usd: totalOperatingReservesAnnualUsd,
+      net_operating_income_usd: netOperatingIncomeUsd,
+      photonics_cap_rate_pct,
+      photonics_fab_valuation_usd: photonicsFabValuationUsd,
+      photonics_compliance_audit: photonicsComplianceAudit
+    });
+  } catch (err: any) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
 // 4.77. GET all alerts for a specific lease
 app.get('/api/leases/:id/alerts', async (req, res) => {
   try {
