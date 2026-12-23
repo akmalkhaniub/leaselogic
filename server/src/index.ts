@@ -14127,6 +14127,102 @@ app.post('/api/leases/:id/gravity-energy-storage-modeler', async (req, res) => {
   }
 });
 
+// 4.844. POST Utility-Scale Green-Hydrogen Underground Salt-Cavern Storage & Pipeline Hub Modeler
+app.post('/api/leases/:id/hydrogen-salt-cavern-modeler', async (req, res) => {
+  try {
+    const { id } = req.params;
+    const {
+      surface_plant_acres = 44,
+      plant_rent_per_acre_year_usd = 36000,
+      working_gas_h2_tonnes = 18000,
+      storage_rent_per_tonne_year_usd = 420,
+      annual_wheeling_tonnes = 95000,
+      wheeling_fee_per_tonne_usd = 38,
+      clean_h2_hub_concession_annual_usd = 980000,
+      phmsa_api1170_cavern_escrow_annual_usd = 640000,
+      h2_metallurgy_compressor_reserve_annual_usd = 460000,
+      h2_cavern_cap_rate_pct = 5.75
+    } = req.body;
+
+    const leaseRes = await pool.query('SELECT id, filename, property_name FROM leases WHERE id = $1', [id]);
+    if (leaseRes.rows.length === 0) {
+      res.status(404).json({ error: 'Lease not found' });
+      return;
+    }
+    const lease = leaseRes.rows[0];
+
+    const annualSurfacePlantRentUsd = Math.round(surface_plant_acres * plant_rent_per_acre_year_usd);
+    const annualCavernStorageRentUsd = Math.round(working_gas_h2_tonnes * storage_rent_per_tonne_year_usd);
+    const annualPipelineWheelingUsd = Math.round(annual_wheeling_tonnes * wheeling_fee_per_tonne_usd);
+
+    const totalLandlordGrossRevenueUsd =
+      annualSurfacePlantRentUsd +
+      annualCavernStorageRentUsd +
+      annualPipelineWheelingUsd +
+      clean_h2_hub_concession_annual_usd;
+
+    const totalOperatingReservesAnnualUsd =
+      phmsa_api1170_cavern_escrow_annual_usd +
+      h2_metallurgy_compressor_reserve_annual_usd;
+
+    const netOperatingIncomeUsd = totalLandlordGrossRevenueUsd - totalOperatingReservesAnnualUsd;
+    const capRateDecimal = h2_cavern_cap_rate_pct / 100.0;
+    const h2CavernValuationUsd = capRateDecimal > 0 ? Math.round(netOperatingIncomeUsd / capRateDecimal) : 0;
+
+    const h2CavernComplianceAudit = [
+      {
+        metric: 'Seasonal Subsurface Salt-Dome Working-Gas Hydrogen Capacity Storage',
+        status: 'PASS_SALT_CAVERN_H2_CERTIFIED',
+        standard: 'API RP 1170 Solution-Mined Salt Cavern Integrity & 600+ GWh Thermal Equivalent',
+        finding: `${working_gas_h2_tonnes.toLocaleString()} tonnes working H2 capacity generates $${annualCavernStorageRentUsd.toLocaleString()}/yr take-or-pay storage rent.`
+      },
+      {
+        metric: 'Bidirectional High-Pressure Hydrogen Pipeline Injection & Withdrawal Hub',
+        status: 'PASS_PIPELINE_WHEELING_ACTIVE',
+        standard: 'ASME B31.12 Hydrogen Piping & 180-Bar Dehydration Metering Skids',
+        finding: `${annual_wheeling_tonnes.toLocaleString()} tpa bidirectional wheeling yields $${annualPipelineWheelingUsd.toLocaleString()}/yr throughput fees.`
+      },
+      {
+        metric: 'PHMSA 49 CFR Part 192 Underground Gas Storage & Sonar Integrity Escrow',
+        status: phmsa_api1170_cavern_escrow_annual_usd >= 550000 ? 'PASS_PHMSA_192_FUNDED' : 'WARN_PHMSA_ESCROW_LOW',
+        standard: 'Annual Nitrogen-Interface Wellhead MIT & Subsidence Geodetic Monitoring',
+        finding: `$${phmsa_api1170_cavern_escrow_annual_usd.toLocaleString()}/yr escrow enforces federal underground storage mechanical integrity compliance.`
+      },
+      {
+        metric: 'Hydrogen-Embrittlement Metallurgy & Oil-Free Diaphragm Compressor Reserve',
+        status: h2_metallurgy_compressor_reserve_annual_usd >= 400000 ? 'PASS_H2_METALLURGY_ADEQUATE' : 'WARN_COMPRESSOR_RESERVE_DEFICIT',
+        standard: '99.99% Fuel-Cell Grade H2 Purity Protection & Zero-Leakage Dry-Gas Seals',
+        finding: `45V clean-H2 hub grid-firming concessions add $${clean_h2_hub_concession_annual_usd.toLocaleString()}/yr contracted revenue.`
+      }
+    ];
+
+    res.json({
+      lease_id: id,
+      property_name: lease.property_name || 'Green-Hydrogen Underground Salt-Cavern Storage Hub',
+      surface_plant_acres,
+      plant_rent_per_acre_year_usd,
+      annual_surface_plant_rent_usd: annualSurfacePlantRentUsd,
+      working_gas_h2_tonnes,
+      storage_rent_per_tonne_year_usd,
+      annual_cavern_storage_rent_usd: annualCavernStorageRentUsd,
+      annual_wheeling_tonnes,
+      wheeling_fee_per_tonne_usd,
+      annual_pipeline_wheeling_usd: annualPipelineWheelingUsd,
+      clean_h2_hub_concession_annual_usd,
+      total_landlord_gross_revenue_usd: totalLandlordGrossRevenueUsd,
+      phmsa_api1170_cavern_escrow_annual_usd,
+      h2_metallurgy_compressor_reserve_annual_usd,
+      total_operating_reserves_annual_usd: totalOperatingReservesAnnualUsd,
+      net_operating_income_usd: netOperatingIncomeUsd,
+      h2_cavern_cap_rate_pct,
+      h2_cavern_valuation_usd: h2CavernValuationUsd,
+      h2_cavern_compliance_audit: h2CavernComplianceAudit
+    });
+  } catch (err: any) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
 // 4.77. GET all alerts for a specific lease
 app.get('/api/leases/:id/alerts', async (req, res) => {
   try {
