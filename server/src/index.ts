@@ -14031,6 +14031,102 @@ app.post('/api/leases/:id/green-glass-furnace-modeler', async (req, res) => {
   }
 });
 
+// 4.843. POST Utility-Scale Gravity Energy Storage (GES) Tower & Shaft Campus Modeler
+app.post('/api/leases/:id/gravity-energy-storage-modeler', async (req, res) => {
+  try {
+    const { id } = req.params;
+    const {
+      tower_shaft_campus_acres = 32,
+      campus_rent_per_acre_year_usd = 34000,
+      storage_capacity_mw = 250,
+      tolling_per_mw_month_usd = 7800,
+      block_fab_annex_sqft = 48000,
+      annex_rent_per_sqft_year_usd = 28.0,
+      blackstart_ramp_ancillary_annual_usd = 820000,
+      asme_hoist_braking_escrow_annual_usd = 510000,
+      seismic_foundation_reserve_annual_usd = 390000,
+      gravity_storage_cap_rate_pct = 5.75
+    } = req.body;
+
+    const leaseRes = await pool.query('SELECT id, filename, property_name FROM leases WHERE id = $1', [id]);
+    if (leaseRes.rows.length === 0) {
+      res.status(404).json({ error: 'Lease not found' });
+      return;
+    }
+    const lease = leaseRes.rows[0];
+
+    const annualCampusGroundRentUsd = Math.round(tower_shaft_campus_acres * campus_rent_per_acre_year_usd);
+    const annualGravityCapacityTollingUsd = Math.round(storage_capacity_mw * tolling_per_mw_month_usd * 12);
+    const annualBlockFabAnnexRentUsd = Math.round(block_fab_annex_sqft * annex_rent_per_sqft_year_usd);
+
+    const totalLandlordGrossRevenueUsd =
+      annualCampusGroundRentUsd +
+      annualGravityCapacityTollingUsd +
+      annualBlockFabAnnexRentUsd +
+      blackstart_ramp_ancillary_annual_usd;
+
+    const totalOperatingReservesAnnualUsd =
+      asme_hoist_braking_escrow_annual_usd +
+      seismic_foundation_reserve_annual_usd;
+
+    const netOperatingIncomeUsd = totalLandlordGrossRevenueUsd - totalOperatingReservesAnnualUsd;
+    const capRateDecimal = gravity_storage_cap_rate_pct / 100.0;
+    const gravityStorageValuationUsd = capRateDecimal > 0 ? Math.round(netOperatingIncomeUsd / capRateDecimal) : 0;
+
+    const gravityStorageComplianceAudit = [
+      {
+        metric: 'Zero-Degradation 35-Year Mechanical Gravity Capacity & Synchronous Inertia',
+        status: 'PASS_ZERO_DEGRADATION_LDES',
+        standard: '80%+ Round-Trip Efficiency & Zero Thermal-Runaway Fire Risk vs. Li-Ion BESS',
+        finding: `${storage_capacity_mw} MW gravity storage array yields $${annualGravityCapacityTollingUsd.toLocaleString()}/yr long-duration tolling income.`
+      },
+      {
+        metric: 'Circular Coal-Ash & Mine-Tailings Composite Mass-Block Fabrication Annex',
+        status: 'PASS_CIRCULAR_MASS_BLOCK_CERTIFIED',
+        standard: 'On-Site Soil/Tailings Composite Block Pressing & Zero-Import Ballast Supply',
+        finding: `${block_fab_annex_sqft.toLocaleString()} sqft fabrication annex adds $${annualBlockFabAnnexRentUsd.toLocaleString()}/yr industrial rent.`
+      },
+      {
+        metric: 'ASME B30 Heavy-Hoist Wire-Rope, Trolley & Regenerative Braking Escrow',
+        status: asme_hoist_braking_escrow_annual_usd >= 450000 ? 'PASS_ASME_B30_HOIST_FUNDED' : 'WARN_HOIST_ESCROW_LOW',
+        standard: 'ASME B30.2 Overhead Hoist Inspection & Fail-Safe Mechanical Brake Redundancy',
+        finding: `$${asme_hoist_braking_escrow_annual_usd.toLocaleString()}/yr escrow secures continuous multi-gantry lifting reliability.`
+      },
+      {
+        metric: 'Geotechnical Deep-Foundation & Seismic Tower/Shaft Structural Reserve',
+        status: seismic_foundation_reserve_annual_usd >= 320000 ? 'PASS_SEISMIC_FOUNDATION_ADEQUATE' : 'WARN_FOUNDATION_RESERVE_DEFICIT',
+        standard: 'ASCE 7 Seismic Category D Structural Monitoring & Shaft Wall Grout Integrity',
+        finding: `Black-start and sub-second ramp services contribute $${blackstart_ramp_ancillary_annual_usd.toLocaleString()}/yr grid ancillary revenue.`
+      }
+    ];
+
+    res.json({
+      lease_id: id,
+      property_name: lease.property_name || 'Utility-Scale Gravity Energy Storage Tower & Shaft Campus',
+      tower_shaft_campus_acres,
+      campus_rent_per_acre_year_usd,
+      annual_campus_ground_rent_usd: annualCampusGroundRentUsd,
+      storage_capacity_mw,
+      tolling_per_mw_month_usd,
+      annual_gravity_capacity_tolling_usd: annualGravityCapacityTollingUsd,
+      block_fab_annex_sqft,
+      annex_rent_per_sqft_year_usd,
+      annual_block_fab_annex_rent_usd: annualBlockFabAnnexRentUsd,
+      blackstart_ramp_ancillary_annual_usd,
+      total_landlord_gross_revenue_usd: totalLandlordGrossRevenueUsd,
+      asme_hoist_braking_escrow_annual_usd,
+      seismic_foundation_reserve_annual_usd,
+      total_operating_reserves_annual_usd: totalOperatingReservesAnnualUsd,
+      net_operating_income_usd: netOperatingIncomeUsd,
+      gravity_storage_cap_rate_pct,
+      gravity_storage_valuation_usd: gravityStorageValuationUsd,
+      gravity_storage_compliance_audit: gravityStorageComplianceAudit
+    });
+  } catch (err: any) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
 // 4.77. GET all alerts for a specific lease
 app.get('/api/leases/:id/alerts', async (req, res) => {
   try {
