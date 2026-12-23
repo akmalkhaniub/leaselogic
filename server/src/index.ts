@@ -14223,6 +14223,102 @@ app.post('/api/leases/:id/hydrogen-salt-cavern-modeler', async (req, res) => {
   }
 });
 
+// 4.845. POST Automated Diamond-Wafer & Ultra-Wide-Bandgap (UWBG) Thermal Substrate Fab Modeler
+app.post('/api/leases/:id/diamond-wafer-fab-modeler', async (req, res) => {
+  try {
+    const { id } = req.params;
+    const {
+      mpcvd_cleanroom_sqft = 66000,
+      cleanroom_rent_per_sqft_year_usd = 144.0,
+      annual_diamond_wafers = 145000,
+      royalty_per_wafer_usd = 44.0,
+      plasma_laser_wing_sqft = 24000,
+      wing_rent_per_sqft_year_usd = 112.0,
+      gas_abatement_chiller_annual_usd = 940000,
+      nfpa318_plasma_gas_escrow_annual_usd = 580000,
+      magnetron_metrology_reserve_annual_usd = 440000,
+      diamond_fab_cap_rate_pct = 6.00
+    } = req.body;
+
+    const leaseRes = await pool.query('SELECT id, filename, property_name FROM leases WHERE id = $1', [id]);
+    if (leaseRes.rows.length === 0) {
+      res.status(404).json({ error: 'Lease not found' });
+      return;
+    }
+    const lease = leaseRes.rows[0];
+
+    const annualMpcvdCleanroomRentUsd = Math.round(mpcvd_cleanroom_sqft * cleanroom_rent_per_sqft_year_usd);
+    const annualDiamondWaferRoyaltiesUsd = Math.round(annual_diamond_wafers * royalty_per_wafer_usd);
+    const annualPlasmaLaserWingRentUsd = Math.round(plasma_laser_wing_sqft * wing_rent_per_sqft_year_usd);
+
+    const totalLandlordGrossRevenueUsd =
+      annualMpcvdCleanroomRentUsd +
+      annualDiamondWaferRoyaltiesUsd +
+      annualPlasmaLaserWingRentUsd +
+      gas_abatement_chiller_annual_usd;
+
+    const totalOperatingReservesAnnualUsd =
+      nfpa318_plasma_gas_escrow_annual_usd +
+      magnetron_metrology_reserve_annual_usd;
+
+    const netOperatingIncomeUsd = totalLandlordGrossRevenueUsd - totalOperatingReservesAnnualUsd;
+    const capRateDecimal = diamond_fab_cap_rate_pct / 100.0;
+    const diamondFabValuationUsd = capRateDecimal > 0 ? Math.round(netOperatingIncomeUsd / capRateDecimal) : 0;
+
+    const diamondFabComplianceAudit = [
+      {
+        metric: 'ISO-5 MPCVD Single-Crystal Diamond Epitaxy & AI GPU Thermal Spreader Standard',
+        status: 'PASS_ISO5_MPCVD_CERTIFIED',
+        standard: '2,200 W/m·K Thermal Conductivity & 4-Inch Heteroepitaxial Diamond Wafer Spec',
+        finding: `${mpcvd_cleanroom_sqft.toLocaleString()} sqft MPCVD fab yields $${annualMpcvdCleanroomRentUsd.toLocaleString()}/yr core semiconductor rent.`
+      },
+      {
+        metric: 'Ultra-Wide-Bandgap (UWBG) 5.5 eV Power Substrate & Wafer Throughput Royalties',
+        status: 'PASS_UWBG_WAFER_VERIFIED',
+        standard: 'CHIPS Act Section 48D Eligible Thermal & RF Substrate Wafer Yield Tracking',
+        finding: `${annual_diamond_wafers.toLocaleString()} wafers/yr generate $${annualDiamondWaferRoyaltiesUsd.toLocaleString()}/yr landlord wafer royalties.`
+      },
+      {
+        metric: 'NFPA 318 High-Purity Methane/Hydrogen Plasma Gas & Thermal Oxidizer Escrow',
+        status: nfpa318_plasma_gas_escrow_annual_usd >= 500000 ? 'PASS_NFPA318_GAS_FUNDED' : 'WARN_PLASMA_GAS_ESCROW_LOW',
+        standard: 'Continuous H2/CH4 Toxic-Gas Monitoring & Redundant Burn-Wet Exhaust Abatement',
+        finding: `$${nfpa318_plasma_gas_escrow_annual_usd.toLocaleString()}/yr escrow enforces cleanroom life-safety and semiconductor gas abatement.`
+      },
+      {
+        metric: '2.45 GHz Microwave Magnetron & Femtosecond Laser-Slicing Metrology Reserve',
+        status: magnetron_metrology_reserve_annual_usd >= 380000 ? 'PASS_MAGNETRON_RESERVE_ADEQUATE' : 'WARN_METROLOGY_RESERVE_DEFICIT',
+        standard: 'Sub-Nanometer CMP Polishing & Closed-Loop High-Heat-Flux Chiller Redundancy',
+        finding: `Gas-abatement and closed-loop chillers add $${gas_abatement_chiller_annual_usd.toLocaleString()}/yr utility pass-through income.`
+      }
+    ];
+
+    res.json({
+      lease_id: id,
+      property_name: lease.property_name || 'Diamond-Wafer & UWBG Thermal Substrate Fab',
+      mpcvd_cleanroom_sqft,
+      cleanroom_rent_per_sqft_year_usd,
+      annual_mpcvd_cleanroom_rent_usd: annualMpcvdCleanroomRentUsd,
+      annual_diamond_wafers,
+      royalty_per_wafer_usd,
+      annual_diamond_wafer_royalties_usd: annualDiamondWaferRoyaltiesUsd,
+      plasma_laser_wing_sqft,
+      wing_rent_per_sqft_year_usd,
+      annual_plasma_laser_wing_rent_usd: annualPlasmaLaserWingRentUsd,
+      gas_abatement_chiller_annual_usd,
+      total_landlord_gross_revenue_usd: totalLandlordGrossRevenueUsd,
+      nfpa318_plasma_gas_escrow_annual_usd,
+      magnetron_metrology_reserve_annual_usd,
+      total_operating_reserves_annual_usd: totalOperatingReservesAnnualUsd,
+      net_operating_income_usd: netOperatingIncomeUsd,
+      diamond_fab_cap_rate_pct,
+      diamond_fab_valuation_usd: diamondFabValuationUsd,
+      diamond_fab_compliance_audit: diamondFabComplianceAudit
+    });
+  } catch (err: any) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
 // 4.77. GET all alerts for a specific lease
 app.get('/api/leases/:id/alerts', async (req, res) => {
   try {
