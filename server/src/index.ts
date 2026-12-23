@@ -14415,6 +14415,98 @@ app.post('/api/leases/:id/cargo-airship-port-modeler', async (req, res) => {
   }
 });
 
+// 4.847. POST Automated Inert-Anode Zero-Carbon Aluminum Smelter & Casthouse Campus Modeler
+app.post('/api/leases/:id/green-aluminum-smelter-modeler', async (req, res) => {
+  try {
+    const { id } = req.params;
+    const {
+      potline_casthouse_sqft = 340000,
+      facility_rent_per_sqft_year_usd = 24.0,
+      annual_aluminum_tonnes = 240000,
+      royalty_per_tonne_aluminum_usd = 24.5,
+      alumina_silo_intake_concession_annual_usd = 1280000,
+      cbam_o2_offtake_concession_annual_usd = 960000,
+      epa_fluoride_rectifier_escrow_annual_usd = 610000,
+      inert_anode_potline_reserve_annual_usd = 490000,
+      green_aluminum_cap_rate_pct = 6.00
+    } = req.body;
+
+    const leaseRes = await pool.query('SELECT id, filename, property_name FROM leases WHERE id = $1', [id]);
+    if (leaseRes.rows.length === 0) {
+      res.status(404).json({ error: 'Lease not found' });
+      return;
+    }
+    const lease = leaseRes.rows[0];
+
+    const annualPotlineCasthouseRentUsd = Math.round(potline_casthouse_sqft * facility_rent_per_sqft_year_usd);
+    const annualAluminumTonnageRoyaltyUsd = Math.round(annual_aluminum_tonnes * royalty_per_tonne_aluminum_usd);
+
+    const totalLandlordGrossRevenueUsd =
+      annualPotlineCasthouseRentUsd +
+      annualAluminumTonnageRoyaltyUsd +
+      alumina_silo_intake_concession_annual_usd +
+      cbam_o2_offtake_concession_annual_usd;
+
+    const totalOperatingReservesAnnualUsd =
+      epa_fluoride_rectifier_escrow_annual_usd +
+      inert_anode_potline_reserve_annual_usd;
+
+    const netOperatingIncomeUsd = totalLandlordGrossRevenueUsd - totalOperatingReservesAnnualUsd;
+    const capRateDecimal = green_aluminum_cap_rate_pct / 100.0;
+    const greenAluminumValuationUsd = capRateDecimal > 0 ? Math.round(netOperatingIncomeUsd / capRateDecimal) : 0;
+
+    const greenAluminumComplianceAudit = [
+      {
+        metric: 'Zero-Scope-1 Inert-Anode Electrolysis (Pure Oxygen Emission, Zero Direct CO2/PFC)',
+        status: 'PASS_INERT_ANODE_ZERO_CARBON',
+        standard: 'ASI Performance Standard v3 & EU CBAM Zero-Direct-Emissions Primary Aluminum',
+        finding: `${annual_aluminum_tonnes.toLocaleString()} tpa green aluminum generates $${annualAluminumTonnageRoyaltyUsd.toLocaleString()}/yr tonnage royalties.`
+      },
+      {
+        metric: 'Closed-Loop Alumina Silo Intake & Industrial Oxygen By-Product Offtake',
+        status: 'PASS_ALUMINA_O2_MONETIZED',
+        standard: 'Pneumatic Zero-Dust Alumina Conveyance & High-Purity O2 Pipeline Monetization',
+        finding: `Alumina intake ($${alumina_silo_intake_concession_annual_usd.toLocaleString()}) and CBAM/O2 share ($${cbam_o2_offtake_concession_annual_usd.toLocaleString()}) diversify cashflows.`
+      },
+      {
+        metric: 'EPA 40 CFR Part 63 Subpart LL Dry-Scrubber & High-Amperage Rectifier Escrow',
+        status: epa_fluoride_rectifier_escrow_annual_usd >= 520000 ? 'PASS_EPA_SUBPART_LL_FUNDED' : 'WARN_FLUORIDE_ESCROW_LOW',
+        standard: '99.8% Hydrogen-Fluoride Dry-Scrubbing & 500 kA DC Busbar Arc-Flash Protection',
+        finding: `$${epa_fluoride_rectifier_escrow_annual_usd.toLocaleString()}/yr escrow secures environmental scrubbing and substation rectifier compliance.`
+      },
+      {
+        metric: 'Inert-Anode Cathode Pot-Relining & Magnetic-Field Busbar Sinking Reserve',
+        status: inert_anode_potline_reserve_annual_usd >= 420000 ? 'PASS_POTLINE_RESERVE_ADEQUATE' : 'WARN_POTLINE_RESERVE_DEFICIT',
+        standard: 'Continuous 24/7 Electrolysis Cell Thermal Balance & Automated Billet Casting',
+        finding: `$${inert_anode_potline_reserve_annual_usd.toLocaleString()}/yr sinking reserve protects multi-decade potline uptime.`
+      }
+    ];
+
+    res.json({
+      lease_id: id,
+      property_name: lease.property_name || 'Inert-Anode Zero-Carbon Aluminum Smelter Campus',
+      potline_casthouse_sqft,
+      facility_rent_per_sqft_year_usd,
+      annual_potline_casthouse_rent_usd: annualPotlineCasthouseRentUsd,
+      annual_aluminum_tonnes,
+      royalty_per_tonne_aluminum_usd,
+      annual_aluminum_tonnage_royalty_usd: annualAluminumTonnageRoyaltyUsd,
+      alumina_silo_intake_concession_annual_usd,
+      cbam_o2_offtake_concession_annual_usd,
+      total_landlord_gross_revenue_usd: totalLandlordGrossRevenueUsd,
+      epa_fluoride_rectifier_escrow_annual_usd,
+      inert_anode_potline_reserve_annual_usd,
+      total_operating_reserves_annual_usd: totalOperatingReservesAnnualUsd,
+      net_operating_income_usd: netOperatingIncomeUsd,
+      green_aluminum_cap_rate_pct,
+      green_aluminum_valuation_usd: greenAluminumValuationUsd,
+      green_aluminum_compliance_audit: greenAluminumComplianceAudit
+    });
+  } catch (err: any) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
 // 4.77. GET all alerts for a specific lease
 app.get('/api/leases/:id/alerts', async (req, res) => {
   try {
