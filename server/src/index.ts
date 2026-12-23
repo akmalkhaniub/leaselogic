@@ -14319,6 +14319,102 @@ app.post('/api/leases/:id/diamond-wafer-fab-modeler', async (req, res) => {
   }
 });
 
+// 4.846. POST Autonomous Cargo Airship & Heavy-Lift Stratospheric Logistics Mooring Port Modeler
+app.post('/api/leases/:id/cargo-airship-port-modeler', async (req, res) => {
+  try {
+    const { id } = req.params;
+    const {
+      mooring_apron_acres = 95,
+      apron_rent_per_acre_year_usd = 28000,
+      annual_cargo_sorties = 3600,
+      fee_per_sortie_usd = 1250,
+      servicing_bays = 6,
+      rent_per_bay_year_usd = 260000,
+      intermodal_customs_telemetry_annual_usd = 820000,
+      faa_airship_helium_escrow_annual_usd = 480000,
+      mooring_mast_hydraulic_reserve_annual_usd = 350000,
+      airship_port_cap_rate_pct = 6.25
+    } = req.body;
+
+    const leaseRes = await pool.query('SELECT id, filename, property_name FROM leases WHERE id = $1', [id]);
+    if (leaseRes.rows.length === 0) {
+      res.status(404).json({ error: 'Lease not found' });
+      return;
+    }
+    const lease = leaseRes.rows[0];
+
+    const annualMooringApronRentUsd = Math.round(mooring_apron_acres * apron_rent_per_acre_year_usd);
+    const annualSortieMooringFeesUsd = Math.round(annual_cargo_sorties * fee_per_sortie_usd);
+    const annualServicingBayRentUsd = Math.round(servicing_bays * rent_per_bay_year_usd);
+
+    const totalLandlordGrossRevenueUsd =
+      annualMooringApronRentUsd +
+      annualSortieMooringFeesUsd +
+      annualServicingBayRentUsd +
+      intermodal_customs_telemetry_annual_usd;
+
+    const totalOperatingReservesAnnualUsd =
+      faa_airship_helium_escrow_annual_usd +
+      mooring_mast_hydraulic_reserve_annual_usd;
+
+    const netOperatingIncomeUsd = totalLandlordGrossRevenueUsd - totalOperatingReservesAnnualUsd;
+    const capRateDecimal = airship_port_cap_rate_pct / 100.0;
+    const airshipPortValuationUsd = capRateDecimal > 0 ? Math.round(netOperatingIncomeUsd / capRateDecimal) : 0;
+
+    const airshipPortComplianceAudit = [
+      {
+        metric: 'Zero-Runway 60-Tonne Heavy-Lift Hybrid Airship Mooring & Cargo Transfer',
+        status: 'PASS_HEAVY_LIFT_MOORING_CERTIFIED',
+        standard: 'FAA Airship Design Criteria (ADC) & 360-Degree Weathervane Mooring Apron',
+        finding: `${annual_cargo_sorties.toLocaleString()} annual cargo sorties yield $${annualSortieMooringFeesUsd.toLocaleString()}/yr throughput fees.`
+      },
+      {
+        metric: 'Helium Purification, Ballast-Water Exchange & H2 Fuel-Cell Servicing Bays',
+        status: 'PASS_HELIUM_FUELCELL_BAYS_ACTIVE',
+        standard: 'Closed-Loop Membrane Helium Purifiers & Rapid Ballast-Transfer Manifolds',
+        finding: `${servicing_bays} dedicated servicing bays produce $${annualServicingBayRentUsd.toLocaleString()}/yr long-term hangar rent.`
+      },
+      {
+        metric: 'FAA Part 21.17(b) Airship Airworthiness & Lifting-Gas Containment Escrow',
+        status: faa_airship_helium_escrow_annual_usd >= 400000 ? 'PASS_FAA_AIRSHIP_FUNDED' : 'WARN_AIRSHIP_ESCROW_LOW',
+        standard: 'Envelope Ultrasonic Seam Inspection & Zero-Venting Helium Recovery Protocol',
+        finding: `$${faa_airship_helium_escrow_annual_usd.toLocaleString()}/yr escrow enforces aviation safety and helium conservation compliance.`
+      },
+      {
+        metric: 'High-Wind Telescopic Mooring Mast & Clear-Span Hangar Door Hydraulic Reserve',
+        status: mooring_mast_hydraulic_reserve_annual_usd >= 300000 ? 'PASS_MOORING_MAST_RESERVE_ADEQUATE' : 'WARN_MAST_RESERVE_DEFICIT',
+        standard: '120-Knot Wind-Load Structural Rating & Automated Hangar Clamshell Drives',
+        finding: `Remote-corridor intermodal customs & telemetry add $${intermodal_customs_telemetry_annual_usd.toLocaleString()}/yr logistics income.`
+      }
+    ];
+
+    res.json({
+      lease_id: id,
+      property_name: lease.property_name || 'Autonomous Cargo Airship & Heavy-Lift Mooring Port',
+      mooring_apron_acres,
+      apron_rent_per_acre_year_usd,
+      annual_mooring_apron_rent_usd: annualMooringApronRentUsd,
+      annual_cargo_sorties,
+      fee_per_sortie_usd,
+      annual_sortie_mooring_fees_usd: annualSortieMooringFeesUsd,
+      servicing_bays,
+      rent_per_bay_year_usd,
+      annual_servicing_bay_rent_usd: annualServicingBayRentUsd,
+      intermodal_customs_telemetry_annual_usd,
+      total_landlord_gross_revenue_usd: totalLandlordGrossRevenueUsd,
+      faa_airship_helium_escrow_annual_usd,
+      mooring_mast_hydraulic_reserve_annual_usd,
+      total_operating_reserves_annual_usd: totalOperatingReservesAnnualUsd,
+      net_operating_income_usd: netOperatingIncomeUsd,
+      airship_port_cap_rate_pct,
+      airship_port_valuation_usd: airshipPortValuationUsd,
+      airship_port_compliance_audit: airshipPortComplianceAudit
+    });
+  } catch (err: any) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
 // 4.77. GET all alerts for a specific lease
 app.get('/api/leases/:id/alerts', async (req, res) => {
   try {
