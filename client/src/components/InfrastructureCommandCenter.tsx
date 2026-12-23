@@ -91,6 +91,8 @@ export const MODULE_REGISTRY: ModuleRegistryItem[] = [
   { id: 'emethanol_synthesis_plant', label: '🔥 Green e-Methanol Plant', category: 'Energy & Cleantech', keywords: 'emethanol biogenic co2 rfnbo fueleu maritime catalyst nfpa 30' },
   { id: 'tidal_stream_substation', label: '⚡ Tidal Stream Substation', category: 'Energy & Cleantech', keywords: 'tidal stream marine hydrokinetic mhk ferc acoustic subsea cable jackup' },
   { id: 'dle_lithium_refinery', label: '🔥 DLE Lithium Refinery', category: 'Energy & Cleantech', keywords: 'direct lithium extraction dle geothermal brine lioh uic class v ira 45x' },
+  { id: 'gravity_energy_storage', label: '⚡ Gravity Energy Storage', category: 'Energy & Cleantech', keywords: 'gravity energy storage ges tower shaft ldes asme b30 zero degradation' },
+  { id: 'hydrogen_salt_cavern', label: '🔥 H2 Salt-Cavern Hub', category: 'Energy & Cleantech', keywords: 'green hydrogen underground salt cavern storage phmsa 192 api 1170 45v' },
 
   // Deep-Tech & Bio
   { id: 'datacenter_pue', label: '🛰️ Data Center PUE', category: 'Deep-Tech & Bio', keywords: 'colocation mw ups cooling' },
@@ -115,6 +117,7 @@ export const MODULE_REGISTRY: ModuleRegistryItem[] = [
   { id: 'gene_editing_aav_campus', label: '🧬 Gene-Editing AAV Campus', category: 'Deep-Tech & Bio', keywords: 'crispr aav lentiviral bsl2 cgmp plasmid wfi kill tank cdmo' },
   { id: 'silicon_photonics_fab', label: '💡 Silicon Photonics CPO Fab', category: 'Deep-Tech & Bio', keywords: 'co-packaged optics cpo indium phosphide laser mocvd ai interconnect' },
   { id: 'synthetic_dna_foundry', label: '🔬 Synthetic DNA Foundry', category: 'Deep-Tech & Bio', keywords: 'enzymatic dna synthesis oligo kilobase biosecurity hhs ibgc iso-7' },
+  { id: 'diamond_wafer_fab', label: '💎 Diamond-Wafer UWBG Fab', category: 'Deep-Tech & Bio', keywords: 'mpcvd diamond wafer uwbg thermal spreader ai gpu nfpa 318 chips 48d' },
 
   // Mobility & Subsea
   { id: 'industrial_logistics', label: '📦 Industrial Logistics', category: 'Mobility & Subsea', keywords: 'warehouse dock clear height' },
@@ -138,6 +141,7 @@ export const MODULE_REGISTRY: ModuleRegistryItem[] = [
   { id: 'lh2_airport_fuel_farm', label: '✈️ LH2 Airport Fuel Farm', category: 'Mobility & Subsea', keywords: 'liquid hydrogen cryogenic airport refueling nfpa 2 bog gpu hydrant' },
   { id: 'battery_locomotive_depot', label: '🚂 Battery Rail Depot', category: 'Mobility & Subsea', keywords: 'battery electric locomotive 10mw pantograph tender swap regen bess fra' },
   { id: 'electric_tug_basin', label: '🚢 Electric Harbor Tug Basin', category: 'Mobility & Subsea', keywords: 'autonomous electric tugboat 6mw marine charging uscg abs nfpa 855 port' },
+  { id: 'cargo_airship_port', label: '✈️ Cargo Airship Port', category: 'Mobility & Subsea', keywords: 'autonomous cargo airship heavy lift mooring mast helium fuel cell faa' },
 
   // Real Assets & Ops
   { id: 'spatial', label: '📍 Spatial', category: 'Real Assets & Ops', keywords: 'floorplan map occupancy' },
@@ -165,7 +169,8 @@ export const MODULE_REGISTRY: ModuleRegistryItem[] = [
   { id: 'modular_3d_concrete_plant', label: '🏭 3D Concrete Print Plant', category: 'Real Assets & Ops', keywords: '3d printed concrete modular housing geopolymer gantry icc-es ac509' },
   { id: 'ewaste_urban_mining', label: '🏭 E-Waste Urban Mining', category: 'Real Assets & Ops', keywords: 'itad server decommissioning nist 800-88 r2v3 gold palladium pcb recycling' },
   { id: 'bio_insulation_mill', label: '🏭 Bio-Insulation Mill', category: 'Real Assets & Ops', keywords: 'hempcrete bio insulation negative carbon epd astm e84 nfpa 652 decortication' },
-  { id: 'green_glass_furnace', label: '🏭 Green-H2 Float Glass', category: 'Real Assets & Ops', keywords: 'green hydrogen flat glass float furnace cullet oxyfuel neshap tin bath orc' }
+  { id: 'green_glass_furnace', label: '🏭 Green-H2 Float Glass', category: 'Real Assets & Ops', keywords: 'green hydrogen flat glass float furnace cullet oxyfuel neshap tin bath orc' },
+  { id: 'green_aluminum_smelter', label: '♻️ Green Aluminum Smelter', category: 'Real Assets & Ops', keywords: 'inert anode zero carbon aluminum smelter potline casthouse cbam o2 epa' }
 ];
 
 export const MODULE_CATEGORIES: ModuleCategory[] = [
